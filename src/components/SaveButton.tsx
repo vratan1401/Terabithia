@@ -61,7 +61,24 @@ export function SavingStrip({ label = "Saving…", className }: { label?: string
           <PixelSprite sprite={animal} />
         </div>
       </div>
-      <span className="font-pixel text-base">{label}</span>
+      {label && <span className="font-pixel text-base">{label}</span>}
+    </div>
+  );
+}
+
+/**
+ * Centre-screen loader: the farm strip in a framed box over a soft dimmed backdrop.
+ * Used for slow saves, page loads, and walking from the world into a place.
+ */
+export function FarmOverlay({ label = "Saving…" }: { label?: string }) {
+  return (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-ink/45 px-4" aria-busy="true">
+      <div className="pixel-border bg-paper px-6 pt-4 pb-5 flex flex-col items-center gap-2">
+        <div className="origin-bottom scale-125 sm:scale-150 mt-6 sm:mt-10 mb-1">
+          <SavingStrip label="" />
+        </div>
+        <span className="font-pixel text-lg">{label}</span>
+      </div>
     </div>
   );
 }
@@ -81,14 +98,12 @@ export function SaveButton({
   const showStrip = useGentlePending(pending);
 
   return (
-    // items-start: the button never moves; the strip grows the row downward.
-    <div className="flex flex-wrap items-start gap-x-5 gap-y-2">
+    <>
       <PixelButton type="submit" tone={tone} className={className} disabled={pending} aria-busy={pending} {...props}>
         {children}
       </PixelButton>
-      {/* -mt-9 lifts the strip so its ground lines up with the button's bottom edge. */}
-      {showStrip && <SavingStrip label={savingLabel} className="-mt-9" />}
-    </div>
+      {showStrip && <FarmOverlay label={savingLabel} />}
+    </>
   );
 }
 
@@ -100,6 +115,7 @@ export function PendingButton({ className, children, disabled, ...props }: Compo
   const { pending } = useFormStatus();
   const slow = useGentlePending(pending);
   return (
+    <>
     <button
       type="submit"
       {...props}
@@ -108,7 +124,8 @@ export function PendingButton({ className, children, disabled, ...props }: Compo
       className={cx(className, pending && "cursor-wait opacity-70")}
     >
       {children}
-      {slow && <span aria-hidden className="blink ml-1">…</span>}
     </button>
+    {slow && <FarmOverlay />}
+    </>
   );
 }

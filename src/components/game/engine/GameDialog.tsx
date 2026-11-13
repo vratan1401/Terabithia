@@ -5,7 +5,7 @@
 
 import { useEffect, useImperativeHandle, useState, type Ref } from "react";
 
-export type Pad = "a" | "b" | "up" | "down";
+export type Pad = "a" | "b" | "up" | "down" | "left" | "right";
 export type PadHandle = { press(k: Pad): void };
 
 export type DialogSpec = { speaker?: string; lines: string[]; choice?: boolean };
@@ -66,7 +66,7 @@ export function GameDialog({
           <div
             role="group"
             aria-label="Choose"
-            className="pixel-border bg-paper absolute right-2 bottom-full mb-5 flex flex-col px-3 py-2 font-pixel text-xl"
+            className="pixel-border bg-paper absolute right-2 bottom-full mb-5 flex flex-col gap-2 px-3 py-3 font-pixel text-xl"
           >
             {[true, false].map((v) => (
               <button
@@ -77,11 +77,11 @@ export function GameDialog({
                   e.currentTarget.blur();
                   onClose(v);
                 }}
-                className="flex cursor-pointer items-center gap-2 text-left"
+                aria-pressed={yes === v}
+                className={`flex cursor-pointer items-center gap-2 px-3 py-0.5 text-left ${
+                  yes === v ? "pixel-border-thin bg-butter" : ""
+                }`}
               >
-                <span aria-hidden className={yes === v ? "text-pink" : "invisible"}>
-                  ▶
-                </span>
                 {v ? "Yes" : "No"}
               </button>
             ))}

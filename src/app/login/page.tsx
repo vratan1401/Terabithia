@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { SavingStrip } from "@/components/SaveButton";
+import { ArrowNav } from "@/components/ArrowNav";
+import { FarmOverlay } from "@/components/SaveButton";
 import { DialogBox, Field, PixelButton, TextInput } from "@/components/ui";
 
 export default function LoginPage() {
@@ -32,6 +33,7 @@ export default function LoginPage() {
 
   return (
     <main className="min-h-screen flex items-center justify-center px-4">
+      <ArrowNav />
       <div className="w-full max-w-md space-y-8">
         <h1 className="font-pixel text-5xl font-semibold text-center text-pink drop-shadow-[3px_3px_0_var(--ink)]">
           Terabithia
@@ -60,7 +62,7 @@ export default function LoginPage() {
             </PixelButton>
             {state === "sending" && (
               <div className="flex justify-center pt-2">
-                <SavingStrip label="Sending…" />
+                <FarmOverlay label="Sending…" />
               </div>
             )}
           </form>

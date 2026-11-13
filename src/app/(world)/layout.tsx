@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { TopBar } from "@/components/TopBar";
+import { ArrowNav } from "@/components/ArrowNav";
 import { createClient } from "@/lib/supabase/server";
 import { prettyDate } from "@/lib/dates";
 
@@ -16,6 +17,7 @@ export default async function WorldLayout({ children }: { children: React.ReactN
 
   return (
     <>
+      <ArrowNav />
       <TopBar />
       {lastRun && !lastRun.ok && (
         <div className="bg-butter pixel-border-thin">

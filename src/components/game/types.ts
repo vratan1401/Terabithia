@@ -73,6 +73,11 @@ export interface SceneMap {
   lights: { x: number; y: number; radius?: number }[];
   /** Indoor scenes skip the day/night tint. */
   indoor: boolean;
+  /**
+   * Darker meadow patches (tile units: centre + radius). Painted per pixel with soft,
+   * organic edges, only over plain grass pixels, so paths and decorations are untouched.
+   */
+  meadows?: { x: number; y: number; r: number }[];
   /** Building name labels drawn over the map (town only). */
   labels?: { x: number; y: number; text: string }[];
 }

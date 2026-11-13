@@ -138,9 +138,12 @@ body {
   line-height: 32px;
 }
 
+/* The "cursor": whichever control is selected (keyboard) gets a bold highlighted border. */
 :focus-visible {
-  outline: 3px dashed var(--pink-deep);
-  outline-offset: 4px;
+  outline: 4px solid var(--butter);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--ink), 0 0 0 10px var(--ink);
+  border-radius: 0;
 }
 
 /* ---------------------------------------------------------------------------

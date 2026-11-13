@@ -223,7 +223,16 @@ function build(): SceneMap {
   }
 
   b.sealUnreachable(22, 17);
-  return b.scene({ id: "town", name: "Terabithia Town", spawn: { x: 22, y: 17, facing: "down" }, indoor: false });
+  // Darker meadow patches, mostly in open fields and under the forest edge.
+  const meadows = Array.from({ length: 18 }, () => ({
+    x: 1 + rand() * (W - 2),
+    y: 1 + rand() * (H - 8),
+    r: 2.5 + rand() * 3.5,
+  }));
+  return {
+    ...b.scene({ id: "town", name: "Terabithia Town", spawn: { x: 22, y: 17, facing: "down" }, indoor: false }),
+    meadows,
+  };
 }
 
 export const TOWN: SceneMap = build();

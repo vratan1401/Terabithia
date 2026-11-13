@@ -1,6 +1,7 @@
 "use client";
 
-// The Start menu: a framed list on the right with a ▶ cursor. Arrows + A, or the mouse.
+// The Start menu: a framed row of options popping up at the bottom centre.
+// Arrow keys move the highlighted option, A chooses, B closes. Mouse works too.
 
 import { useImperativeHandle, useState, type Ref } from "react";
 import type { PadHandle } from "./GameDialog";
@@ -23,36 +24,45 @@ export function StartMenu({
     press(k) {
       if (k === "a") onChoose(entries[cursor]);
       else if (k === "b") onClose();
-      else setCursor((c) => (c + (k === "down" ? 1 : entries.length - 1)) % entries.length);
+      else {
+        const step = k === "right" || k === "down" ? 1 : -1;
+        setCursor((c) => (c + step + entries.length) % entries.length);
+      }
     },
   }));
 
   return (
-    <nav
-      aria-label="Start menu"
-      className="pixel-border absolute top-3 right-3 z-20 bg-paper py-2 pr-4 pl-2 font-pixel text-lg sm:top-5 sm:right-5 sm:text-xl"
-    >
-      <ul>
-        {entries.map((e, i) => (
-          <li key={e.id}>
-            <button
-              type="button"
-              onMouseEnter={() => setCursor(i)}
-              onClick={(ev) => {
-                ev.currentTarget.blur();
-                onChoose(e);
-              }}
-              className="flex w-full cursor-pointer items-center gap-2 py-0.5 text-left whitespace-nowrap"
-            >
-              <span aria-hidden className={i === cursor ? "text-pink" : "invisible"}>
-                ▶
-              </span>
-              <span aria-hidden>{e.emoji}</span>
-              {e.label}
-            </button>
-          </li>
-        ))}
-      </ul>
-    </nav>
+    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-center px-3 pb-4 sm:pb-6">
+      <nav
+        aria-label="Start menu"
+        className="menu-pop pixel-border pointer-events-auto max-w-4xl bg-paper px-3 py-3 font-pixel text-lg sm:text-xl"
+      >
+        <ul className="flex flex-wrap justify-center gap-2">
+          {entries.map((e, i) => {
+            const on = i === cursor;
+            return (
+              <li key={e.id}>
+                <button
+                  type="button"
+                  aria-current={on ? "true" : undefined}
+                  onMouseEnter={() => setCursor(i)}
+                  onClick={(ev) => {
+                    ev.currentTarget.blur();
+                    onChoose(e);
+                  }}
+                  className={`flex cursor-pointer items-center gap-2 px-3 py-1.5 whitespace-nowrap ${
+                    on ? "pixel-border-thin bg-butter" : "hover:bg-cream"
+                  }`}
+                >
+                  <span aria-hidden>{e.emoji}</span>
+                  {e.label}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="mt-2 text-center text-sm text-ink-soft">← → choose · Enter select · Esc close</p>
+      </nav>
+    </div>
   );
 }

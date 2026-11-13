@@ -9,6 +9,7 @@
 // - outdoor time-of-day tint (IST) with lamp glow
 
 import Link from "next/link";
+import { FarmOverlay } from "@/components/SaveButton";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { drawPerson, drawPet, type Coat, type Gender, type Species } from "@/components/town/art";
@@ -29,9 +30,9 @@ const WARP_HOLD_MS = 300;
 const PET_SIT_MS = 1200;
 const FADE_MS = 260;
 const BANNER_MS = 2200;
-/** Show at least this many tiles; the integer scale is the largest that fits them. */
-const VIEW_COLS = 16;
-const VIEW_ROWS = 11;
+/** Show at least this many tiles; the integer (device-pixel) scale is the largest that fits them. */
+const VIEW_COLS = 30;
+const VIEW_ROWS = 18;
 const BACKDROP = "#181018";
 
 const KEY_DIRS: Record<string, Dir> = {
@@ -113,6 +114,7 @@ export function Game({
   const [banner, setBanner] = useState<{ key: number; text: string } | null>(null);
   const [prompt, setPrompt] = useState<string | null>(null);
   const [hint, setHint] = useState(false);
+  const [leaving, setLeaving] = useState(false);
 
   // Mirrors of UI state for the game loop (set synchronously, before React re-renders).
   const ui = useRef({ dialog: false, menu: false });
@@ -177,8 +179,17 @@ export function Game({
       canvas.style.height = `${h}px`;
       fx.width = canvas.width;
       fx.height = canvas.height;
-      scale = Math.max(1, Math.floor(Math.min(canvas.width / (VIEW_COLS * T), canvas.height / (VIEW_ROWS * T))));
-      setK(scale / dpr);
+      scale = 0; // recomputed for the current scene on the next frame
+    };
+    /** Zoom per scene: the town shows a wide view; small rooms zoom in just enough to fill the screen. */
+    const fitScale = (scene: SceneMap) => {
+      const cols = Math.min(VIEW_COLS, scene.width + 4);
+      const rows = Math.min(VIEW_ROWS, scene.height + 3);
+      const want = Math.max(1, Math.floor(Math.min(canvas.width / (cols * T), canvas.height / (rows * T))));
+      if (want !== scale) {
+        scale = want;
+        setK(scale / dpr);
+      }
     };
     resize();
     const ro = new ResizeObserver(resize);
@@ -281,7 +292,10 @@ export function Game({
         eng.held.length = 0;
         save();
         await fade(1);
-        if (!cancelled) router.push(href);
+        if (!cancelled) {
+          setLeaving(true);
+          router.push(href);
+        }
       },
       rest: async () => {
         if (eng.busy) return;
@@ -312,8 +326,7 @@ export function Game({
     const toPad = (key: string): Pad | null => {
       if (A_KEYS.has(key)) return "a";
       if (B_KEYS.has(key)) return "b";
-      const d = KEY_DIRS[key];
-      return d === "up" || d === "down" ? d : null;
+      return KEY_DIRS[key] ?? null;
     };
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || typingSomewhere()) return;
@@ -423,13 +436,15 @@ export function Game({
 
     const draw = (now: number) => {
       const { scene, player, pet: petW } = eng;
+      fitScale(scene);
       const mapW = scene.width * T;
       const mapH = scene.height * T;
       const viewW = canvas.width / scale;
       const viewH = canvas.height / scale;
       const pp = pos(player, now);
-      const px = Math.round(pp.x);
-      const py = Math.round(pp.y);
+      // Snap to device pixels (not whole art pixels) so walking and the camera glide smoothly.
+      const px = Math.round(pp.x * scale) / scale;
+      const py = Math.round(pp.y * scale) / scale;
       const camX = mapW <= viewW ? (mapW - viewW) / 2 : Math.min(Math.max(px + T / 2 - viewW / 2, 0), mapW - viewW);
       const camY = mapH <= viewH ? (mapH - viewH) / 2 : Math.min(Math.max(py + T / 2 - viewH / 2, 0), mapH - viewH);
       const ox = Math.round(camX * scale);
@@ -458,8 +473,8 @@ export function Game({
       ];
       if (pet && petW) {
         const qp = pos(petW, now);
-        const qx = Math.round(qp.x);
-        const qy = Math.round(qp.y);
+        const qx = Math.round(qp.x * scale) / scale;
+        const qy = Math.round(qp.y * scale) / scale;
         const idle = now - eng.lastMoveAt > PET_SIT_MS && progress(petW, now) >= 1;
         sprites.push({
           y: qy,
@@ -530,6 +545,7 @@ export function Game({
   return (
     <div ref={rootRef} className="fixed inset-0 overflow-hidden select-none" style={{ background: BACKDROP }}>
       <style>{GAME_CSS}</style>
+      {leaving && <FarmOverlay label="On the way…" />}
 
       {/* Screen readers and keyboard users: the same places, without the map. */}
       <div className="sr-only focus-within:not-sr-only focus-within:fixed focus-within:top-3 focus-within:left-3 focus-within:z-40 focus-within:border-4 focus-within:border-ink focus-within:bg-paper focus-within:p-4">
@@ -638,5 +654,10 @@ const GAME_CSS = `
   100% { transform: translateX(calc(-100% - 1rem)); }
 }
 .tb-banner { animation: tb-banner ${BANNER_MS}ms ease-out both; }
-@media (prefers-reduced-motion: reduce) { .tb-banner { animation: none; } }
+@keyframes tb-menu-pop {
+  from { transform: translateY(24px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.menu-pop { animation: tb-menu-pop 160ms steps(4) both; }
+@media (prefers-reduced-motion: reduce) { .tb-banner, .menu-pop { animation: none; } }
 `;

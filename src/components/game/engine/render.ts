@@ -38,6 +38,59 @@ function paintLayer(g: CanvasRenderingContext2D, scene: SceneMap, img: HTMLImage
   return drawn;
 }
 
+// Plain grass colours in the tileset, and the two darker meadow shades they become.
+const GRASS = [
+  [141, 196, 53],
+  [132, 187, 44],
+] as const;
+const SHADE_MID = [0.81, 0.88, 0.95] as const;
+const SHADE_DARK = [0.62, 0.76, 0.9] as const;
+
+/** Small deterministic hash → [0,1), for organic, stable patch edges. */
+const hash = (x: number, y: number) => {
+  let h = (x * 374761393 + y * 668265263) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+};
+
+/** Darken plain-grass pixels inside the scene's meadow patches (2px cells, soft stepped edges). */
+function paintMeadows(g: CanvasRenderingContext2D, scene: SceneMap) {
+  const blobs = scene.meadows;
+  if (!blobs?.length) return;
+  const w = scene.width * T;
+  const h = scene.height * T;
+  const data = g.getImageData(0, 0, w, h);
+  const px = data.data;
+  const CELL = 2;
+  for (let cy = 0; cy < h; cy += CELL) {
+    for (let cx = 0; cx < w; cx += CELL) {
+      let v = 0;
+      for (const b of blobs) {
+        const dx = (cx + 1) / T - b.x;
+        const dy = ((cy + 1) / T - b.y) * 1.2;
+        v = Math.max(v, 1 - Math.hypot(dx, dy) / b.r);
+      }
+      if (v <= 0) continue;
+      v += (hash(cx >> 1, cy >> 1) - 0.5) * 0.22;
+      const f = v > 0.42 ? SHADE_DARK : v > 0.16 ? SHADE_MID : null;
+      if (!f) continue;
+      for (let y = cy; y < Math.min(cy + CELL, h); y++) {
+        for (let x = cx; x < Math.min(cx + CELL, w); x++) {
+          const i = (y * w + x) * 4;
+          const isGrass = GRASS.some(
+            ([r, gg, bb]) => Math.abs(px[i] - r) < 6 && Math.abs(px[i + 1] - gg) < 6 && Math.abs(px[i + 2] - bb) < 6,
+          );
+          if (!isGrass) continue;
+          px[i] = Math.round(px[i] * f[0]);
+          px[i + 1] = Math.round(px[i + 1] * f[1]);
+          px[i + 2] = Math.round(px[i + 2] * f[2]);
+        }
+      }
+    }
+  }
+  g.putImageData(data, 0, 0);
+}
+
 function bake(scene: SceneMap, img: HTMLImageElement): Baked {
   const make = () => {
     const c = document.createElement("canvas");
@@ -49,6 +102,7 @@ function bake(scene: SceneMap, img: HTMLImageElement): Baked {
   };
   const below = make();
   paintLayer(below.g, scene, img, scene.layers.ground);
+  paintMeadows(below.g, scene);
   paintLayer(below.g, scene, img, scene.layers.detail);
   const above = make();
   const any = paintLayer(above.g, scene, img, scene.layers.overhead) > 0;

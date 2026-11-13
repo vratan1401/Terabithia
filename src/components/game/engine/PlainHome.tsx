@@ -1,6 +1,7 @@
 // Plain mode: no game, just a calm menu of places. Server component.
 
 import Link from "next/link";
+import { ArrowNav } from "@/components/ArrowNav";
 import { DialogBox, PixelButton, buttonClass } from "@/components/ui";
 import { countsLine, greetingFor, istHour, type Counts } from "./clock";
 import { menuEntries } from "./menu";
@@ -19,6 +20,7 @@ export function PlainHome({
 
   return (
     <main className="mx-auto max-w-2xl space-y-10 px-4 py-12">
+      <ArrowNav />
       <h1 className="font-pixel text-3xl text-pink">Terabithia</h1>
 
       <DialogBox speaker="Pip" showArrow={false}>
