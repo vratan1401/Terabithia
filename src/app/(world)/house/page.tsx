@@ -88,7 +88,7 @@ export default async function HousePage({
         <ul className="space-y-5">
           {entries.map((e) => (
             <li key={e.id}>
-              <Link href={`/house/${e.id}`} className="pixel-border bg-paper p-4 block hover:bg-white">
+              <Link href={`/house/${e.id}`} className="pixel-border bg-paper p-4 block hover:bg-paper-hi">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <span className="font-pixel text-lg">
                     {labels[e.type].split(" ")[0]} {e.title || "Untitled"}

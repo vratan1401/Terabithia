@@ -133,7 +133,7 @@ export function Field({ label, children, hint }: { label: string; children: Reac
 }
 
 const inputCls =
-  "pixel-border-thin bg-paper w-full px-3 py-2 text-base placeholder:text-ink-soft/70 focus:bg-white outline-none";
+  "pixel-border-thin bg-paper w-full px-3 py-2 text-base placeholder:text-ink-soft/70 focus:bg-paper-hi outline-none";
 
 export function TextInput(props: ComponentProps<"input">) {
   return <input {...props} className={cx(inputCls, props.className)} />;

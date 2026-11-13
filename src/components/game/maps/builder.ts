@@ -2,7 +2,7 @@
 // autotile paths/water, then freeze everything into a SceneMap.
 
 import type { Dir, Interactable, Interaction, SceneId, SceneMap, TileId, Warp, Zone } from "../types";
-import { TILESET, interiorWalls, roofTiles, wallTiles, type EdgeSet, type PathSet, type RoofStyle, type WallStyle } from "../tiles";
+import { TILESET, interiorWalls, roofTiles, wallTiles, type EdgeSet, type PathSet, type RoofStyle, type WallStyle, type PackWall } from "../tiles";
 
 export type LayerName = "ground" | "detail" | "overhead";
 
@@ -377,7 +377,7 @@ export function building(b: Builder, x: number, y: number, s: BuildingSpec): Bui
  * along the top (rows 1-2), floor below. Walls and the face are solid; the floor
  * is rows 3..h-2 between the side walls.
  */
-export function room(b: Builder, wall: WallStyle, floor: TileId) {
+export function room(b: Builder, wall: PackWall, floor: TileId) {
   const w = interiorWalls(wall);
   const { width: W, height: H } = b;
   for (let y = 0; y < H; y++) {

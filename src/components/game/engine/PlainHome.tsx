@@ -1,6 +1,7 @@
 // Plain mode: no game, just a calm menu of places. Server component.
 
 import Link from "next/link";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { ArrowNav } from "@/components/ArrowNav";
 import { DialogBox, PixelButton, buttonClass } from "@/components/ui";
 import { countsLine, greetingFor, istHour, type Counts } from "./clock";
@@ -55,6 +56,7 @@ export function PlainHome({
           <span aria-hidden>⚙️</span>
           Options
         </Link>
+        <ThemeToggle className={buttonClass("lavender")} />
         <form action="/auth/signout" method="post">
           <button className="cursor-pointer px-2 py-1 font-pixel text-base text-ink-soft hover:text-ink">
             💤 Rest

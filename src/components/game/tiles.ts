@@ -9,6 +9,7 @@
 // Maps use the names here, never raw numbers.
 
 import type { TileId, Tileset } from "./types";
+import RECOLOURS from "./recolours.json";
 
 export const TILESET: Tileset = { image: "/game/tiles/terabithia.png", tileSize: 16, columns: 57 };
 
@@ -104,32 +105,49 @@ export const BED_BLUE = bed(342);
 // ---------------------------------------------------------------------------
 // Buildings (front-facing gable houses). Families share one layout with an offset.
 
-export type WallStyle = "beige" | "grey" | "blue";
-export type RoofStyle = "brown" | "grey" | "tan";
-const WALL_OFF: Record<WallStyle, number> = { beige: 0, grey: 7, blue: 14 };
-const ROOF_OFF: Record<RoofStyle, number> = { brown: 0, grey: 7, tan: 14 };
+/** Pack colours: beige/grey/blue walls, brown/grey/tan roofs. Recoloured ones come from recolours.json. */
+export type PackWall = "beige" | "grey" | "blue";
+export type WallStyle = PackWall | "pink" | "mint" | "lavender" | "yellow";
+export type RoofStyle = "brown" | "grey" | "tan" | "red" | "teal" | "plum" | "blue";
+const WALL_OFF: Record<PackWall, number> = { beige: 0, grey: 7, blue: 14 };
+const ROOF_OFF: Partial<Record<RoofStyle, number>> = { brown: 0, grey: 7, tan: 14 };
+
+/**
+ * Map a pack tile id inside the brown-roof / beige-wall family to the same spot in
+ * the chosen style: an offset within the pack, or the recoloured copy in the atlas.
+ */
+function styled(kind: "roof" | "wall", style: string, id: number, base: number): TileId {
+  const off = (kind === "roof" ? ROOF_OFF : WALL_OFF)[style as never] as number | undefined;
+  if (off !== undefined) return r(id + off);
+  const k = RECOLOURS.variants.findIndex((v) => v.key === `${kind}:${style}`);
+  if (k < 0) throw new Error(`No ${kind} style "${style}"`);
+  const rel = id - base;
+  const dy = Math.floor(rel / 57);
+  const dx = rel - dy * 57;
+  return (RECOLOURS.base_row + 3 * k + dy) * 57 + dx;
+}
 
 export const wallTiles = (s: WallStyle) => {
-  const o = WALL_OFF[s];
+  const w = (id: number) => styled("wall", s, id, 868);
   return {
     /** Upper face rows: left edge, middle, right edge. */
-    l: r(872 + o), m: r(873 + o), r: r(874 + o),
+    l: w(872), m: w(873), r: w(874),
     /** Bottom row (with skirting). */
-    bl: r(869 + o), bm: r(868 + o), br: r(871 + o),
+    bl: w(869), bm: w(868), br: w(871),
   };
 };
 
 export const roofTiles = (s: RoofStyle) => {
-  const o = ROOF_OFF[s];
+  const f = (id: number) => styled("roof", s, id, 1217);
   return {
     /** Gable, 3 wide: peak row, middle row, eave row (eave drawn over the wall). */
-    peak: [r(1217 + o), r(1222 + o), r(1218 + o)],
-    mid: [r(1274 + o), r(1279 + o), r(1275 + o)],
-    eave: [r(1331 + o), r(1276 + o), r(1332 + o)],
+    peak: [f(1217), f(1222), f(1218)],
+    mid: [f(1274), f(1279), f(1275)],
+    eave: [f(1331), f(1276), f(1332)],
     /** Flat roof rows: top edge, body, front eave. Each [left, middle, right]. */
-    flatTop: [r(1221 + o), r(1222 + o), r(1223 + o)],
-    flatMid: [r(1278 + o), r(1279 + o), r(1280 + o)],
-    flatEave: [r(1335 + o), r(1336 + o), r(1337 + o)],
+    flatTop: [f(1221), f(1222), f(1223)],
+    flatMid: [f(1278), f(1279), f(1280)],
+    flatEave: [f(1335), f(1336), f(1337)],
   };
 };
 
@@ -289,7 +307,8 @@ export const T = {
   fileBoxOpen: c(568),
 } as const;
 
-export const interiorWalls = (s: WallStyle) => {
+/** Interiors use the pack's own wall colours. */
+export const interiorWalls = (s: PackWall) => {
   const o = WALL_OFF[s];
   return {
     /** Thick wall tops seen from above (the room outline). */

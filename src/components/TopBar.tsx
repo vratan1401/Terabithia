@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ThemeToggle } from "./ThemeToggle";
 
 /** The app pages. The world itself lives at "/" and has no TopBar. */
 export const PLACES = [
@@ -39,6 +40,7 @@ export function TopBar() {
           </span>
           Me
         </Link>
+        <ThemeToggle />
         <form action="/auth/signout" method="post" className="shrink-0">
           <button className="font-pixel text-base text-ink-soft hover:text-ink px-3 py-1.5 cursor-pointer">Leave</button>
         </form>

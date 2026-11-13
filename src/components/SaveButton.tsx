@@ -72,7 +72,7 @@ export function SavingStrip({ label = "Saving…", className }: { label?: string
  */
 export function FarmOverlay({ label = "Saving…" }: { label?: string }) {
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-ink/45 px-4" aria-busy="true">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[rgba(20,14,30,0.55)] px-4" aria-busy="true">
       <div className="pixel-border bg-paper px-6 pt-4 pb-5 flex flex-col items-center gap-2">
         <div className="origin-bottom scale-125 sm:scale-150 mt-6 sm:mt-10 mb-1">
           <SavingStrip label="" />

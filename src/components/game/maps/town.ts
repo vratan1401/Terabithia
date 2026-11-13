@@ -63,19 +63,19 @@ function build(): SceneMap {
 
   // ---- buildings ---------------------------------------------------------------------
   const house = building(b, 5, 6, {
-    width: 7, kind: "gable", wall: "beige", roof: "brown",
+    width: 7, kind: "gable", wall: "pink", roof: "red",
     doorAt: 3, door: T.doorArched, windows: [1, 5], window: T.window, gableWindow: T.windowWide,
   });
   const lab = building(b, 30, 6, {
-    width: 9, kind: "gable", wall: "grey", roof: "grey",
+    width: 9, kind: "gable", wall: "mint", roof: "teal",
     doorAt: 4, door: T.doorGrey, windows: [1, 2, 6, 7], window: T.windowWide, gableWindow: T.windowRound,
   });
   const archive = building(b, 5, 21, {
-    width: 7, kind: "gable", wall: "blue", roof: "brown",
+    width: 7, kind: "gable", wall: "lavender", roof: "plum",
     doorAt: 3, door: T.door, windows: [1, 5], window: T.windowArched, gableWindow: T.windowRound,
   });
   const harbour = building(b, 27, 24, {
-    width: 5, kind: "gable", gableAt: 0, wall: "beige", roof: "tan",
+    width: 5, kind: "gable", gableAt: 0, wall: "yellow", roof: "blue",
     doorAt: 1, door: T.door, windows: [3, 4], window: T.window,
   });
   b.labels.push(

@@ -19,6 +19,29 @@
   --butter: #f8c838; /* sun */
   --lavender: #9878c8;
   --peach: #f09860;
+  --paper-hi: #ffffff; /* hovered/focused paper */
+  --sun: #f8c838; /* the selection highlight; same in both themes */
+}
+
+/*
+ * Night theme (🌙 toggle): deep night-sky backgrounds, warm light text and outlines,
+ * deeper fills so light text stays readable on every colour.
+ */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --cream: #161226;
+  --paper: #241e38;
+  --paper-hi: #30284a;
+  --ink: #f2e8d4;
+  --ink-soft: #b8acc8;
+  --pink: #c04050;
+  --pink-deep: #e88090;
+  --mint: #2f7a46;
+  --mint-deep: #3f9558;
+  --sky: #2d5f9e;
+  --butter: #9a7414;
+  --lavender: #5b4690;
+  --peach: #9c5232;
 }
 
 @theme inline {
@@ -34,6 +57,7 @@
   --color-butter: var(--butter);
   --color-lavender: var(--lavender);
   --color-peach: var(--peach);
+  --color-paper-hi: var(--paper-hi);
   --font-pixel: var(--font-pixelify);
   /* Readable font, only for real writing surfaces and long excerpts. */
   --font-read: var(--font-nunito);
@@ -89,6 +113,19 @@ body {
 .on-dark {
   color: var(--paper);
 }
+:root[data-theme="dark"] .on-dark {
+  color: var(--ink);
+}
+
+/* A few stars instead of the day checker at night. */
+:root[data-theme="dark"] body {
+  background-image:
+    radial-gradient(1px 1px at 20px 30px, rgba(242, 232, 212, 0.5) 50%, transparent 51%),
+    radial-gradient(1px 1px at 90px 80px, rgba(242, 232, 212, 0.35) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 150px 20px, rgba(248, 200, 56, 0.45) 50%, transparent 51%);
+  background-size: 180px 120px;
+  background-position: 0 0;
+}
 
 /* Chunky pixel border: stepped corners, no border-radius */
 .pixel-border {
@@ -140,7 +177,7 @@ body {
 
 /* The "cursor": whichever control is selected (keyboard) gets a bold highlighted border. */
 :focus-visible {
-  outline: 4px solid var(--butter);
+  outline: 4px solid var(--sun);
   outline-offset: 3px;
   box-shadow: 0 0 0 3px var(--ink), 0 0 0 10px var(--ink);
   border-radius: 0;

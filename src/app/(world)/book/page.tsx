@@ -55,7 +55,7 @@ export default async function BookPage() {
                   const n = counts.get(c.id) ?? 0;
                   return (
                     <li key={c.id}>
-                      <Link href={`/book/${c.id}`} className="pixel-border-thin bg-cream hover:bg-white block p-3">
+                      <Link href={`/book/${c.id}`} className="pixel-border-thin bg-cream hover:bg-paper-hi block p-3">
                         <span className="font-pixel text-lg block">{c.title}</span>
                         <span className="flex flex-wrap items-center gap-2 mt-1">
                           <span className="font-pixel text-base text-ink-soft">{chapterDates(c.start_date, c.end_date)}</span>

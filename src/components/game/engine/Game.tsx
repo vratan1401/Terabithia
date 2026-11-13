@@ -17,6 +17,8 @@ import type { Dir, Interaction, SceneId, SceneMap, Warp } from "../types";
 import { countsLine, greetingFor, istHour, type Counts } from "./clock";
 import { GameDialog, type DialogSpec, type Pad, type PadHandle } from "./GameDialog";
 import { menuEntries, type MenuEntry } from "./menu";
+import { useNight } from "@/components/ThemeToggle";
+import { isNight, setNight } from "@/lib/theme";
 import { controlsSeen, greeted, isOpen, loadPosition, savePosition } from "./position";
 import { T, bakedScene, drawLighting, type Baked } from "./render";
 import { SCENES } from "./scenes";
@@ -28,6 +30,8 @@ const STEP_MS = 170;
 const REDUCED_GAP_MS = 150; // minimum gap between instant steps
 const WARP_HOLD_MS = 300;
 const PET_SIT_MS = 1200;
+/** A held direction continues the walk seamlessly if the next step is due within this long. */
+const CHAIN_MS = 50;
 const FADE_MS = 260;
 const BANNER_MS = 2200;
 /** Show at least this many tiles; the integer (device-pixel) scale is the largest that fits them. */
@@ -138,7 +142,8 @@ export function Game({
   const chooseMenu = useCallback(
     (e: MenuEntry) => {
       toggleMenu(false);
-      if (e.href) api.current?.go(e.href);
+      if (e.id === "theme") setNight(!isNight());
+      else if (e.href) api.current?.go(e.href);
       else api.current?.rest();
     },
     [toggleMenu],
@@ -422,8 +427,12 @@ export function Game({
       }
       const fromX = p.x;
       const fromY = p.y;
-      stepTo(p, tx, ty, now);
-      if (eng.pet) stepTo(eng.pet, fromX, fromY, now);
+      // Keep walking on one continuous timeline: if the last step only just ended, the next
+      // starts exactly when it ended (not at this frame), so there's no stutter at each tile.
+      const due = p.stepStart + gapMs;
+      const start = now - due < CHAIN_MS ? due : now;
+      stepTo(p, tx, ty, start);
+      if (eng.pet) stepTo(eng.pet, fromX, fromY, start);
       eng.lastMoveAt = now;
       save();
     };
@@ -494,7 +503,7 @@ export function Game({
         hour = istHour();
         hourAt = now;
       }
-      drawLighting(ctx, fx, scene, hour, scale, ox, oy);
+      drawLighting(ctx, fx, scene, isNight() ? 22 : hour, scale, ox, oy); // night theme forces night
       ctx.setTransform(1, 0, 0, 1, 0, 0);
 
       // HTML overlays (labels, pet name, prompt) ride along with the camera.
@@ -540,7 +549,8 @@ export function Game({
   }, [gender, pet, router, counts, selfGuided, needsCharacter, openDialog, toggleMenu]);
 
   const scene = sceneId ? SCENES[sceneId] : null;
-  const entries = menuEntries(selfGuided);
+  const night = useNight();
+  const entries = menuEntries(selfGuided, night);
 
   return (
     <div ref={rootRef} className="fixed inset-0 overflow-hidden select-none" style={{ background: BACKDROP }}>

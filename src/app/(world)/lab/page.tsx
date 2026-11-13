@@ -116,7 +116,7 @@ export default async function LabPage() {
             <ul className="space-y-3">
               {sessions.map((s) => (
                 <li key={s.id}>
-                  <Link href={`/lab/sessions/${s.id}`} className="bg-paper pixel-border-thin p-3 block hover:bg-white">
+                  <Link href={`/lab/sessions/${s.id}`} className="bg-paper pixel-border-thin p-3 block hover:bg-paper-hi">
                     <div className="flex flex-wrap justify-between gap-2">
                       <span className="font-pixel text-lg">
                         {s.number ? `${w.session} #${s.number}` : w.session} · {prettyDate(s.date)}
