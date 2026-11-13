@@ -25,7 +25,14 @@ export default function LoginPage() {
     });
     if (error) {
       setState("error");
-      setMsg("Hmm, that didn't work. Is this email invited to Terabithia?");
+      const code = (error as { code?: string }).code ?? "";
+      if (error.status === 429 || code.includes("rate_limit")) {
+        setMsg("Lots of magic links went out recently, so the post office needs a breather. Try again in a little while, and use the newest email.");
+      } else if (code === "otp_disabled" || code === "user_not_found" || /signups? not allowed/i.test(error.message)) {
+        setMsg("Hmm, that email isn't invited to Terabithia yet.");
+      } else {
+        setMsg("Hmm, that didn't work. Please try again in a moment.");
+      }
     } else {
       setState("sent");
     }
