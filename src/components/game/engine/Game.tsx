@@ -1,0 +1,642 @@
+"use client";
+
+// The full-screen world. A small hand-rolled tile engine:
+// - tile-grid movement with smooth step interpolation (instant under reduced motion), last key wins
+// - camera follows the player, clamped to the map; small maps are centred
+// - GBA-style warps: walk into a door holding the direction; after ~300ms, fade → next scene
+// - A (Enter/Space/Z) on objects/zones, typewriter dialog, Start menu (Esc/M)
+// - optional pet that walks the player's exact path one tile behind and sits when idle
+// - outdoor time-of-day tint (IST) with lamp glow
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { drawPerson, drawPet, type Coat, type Gender, type Species } from "@/components/town/art";
+import type { Dir, Interaction, SceneId, SceneMap, Warp } from "../types";
+import { countsLine, greetingFor, istHour, type Counts } from "./clock";
+import { GameDialog, type DialogSpec, type Pad, type PadHandle } from "./GameDialog";
+import { menuEntries, type MenuEntry } from "./menu";
+import { controlsSeen, greeted, isOpen, loadPosition, savePosition } from "./position";
+import { T, bakedScene, drawLighting, type Baked } from "./render";
+import { SCENES } from "./scenes";
+import { StartMenu } from "./StartMenu";
+
+export type GamePet = { species: Species; coat: Coat; name: string | null } | null;
+
+const STEP_MS = 170;
+const REDUCED_GAP_MS = 150; // minimum gap between instant steps
+const WARP_HOLD_MS = 300;
+const PET_SIT_MS = 1200;
+const FADE_MS = 260;
+const BANNER_MS = 2200;
+/** Show at least this many tiles; the integer scale is the largest that fits them. */
+const VIEW_COLS = 16;
+const VIEW_ROWS = 11;
+const BACKDROP = "#181018";
+
+const KEY_DIRS: Record<string, Dir> = {
+  ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right",
+  w: "up", s: "down", a: "left", d: "right",
+  W: "up", S: "down", A: "left", D: "right",
+};
+const A_KEYS = new Set(["Enter", " ", "z", "Z"]);
+const B_KEYS = new Set(["x", "X", "Backspace", "Escape"]);
+const MENU_KEYS = new Set(["Escape", "m", "M"]);
+const DELTA: Record<Dir, [number, number]> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+const OPPOSITE: Record<Dir, Dir> = { up: "down", down: "up", left: "right", right: "left" };
+
+type Walker = { x: number; y: number; fromX: number; fromY: number; dir: Dir; stepStart: number; steps: number };
+const walker = (x: number, y: number, dir: Dir): Walker => ({ x, y, fromX: x, fromY: y, dir, stepStart: -1e9, steps: 0 });
+
+type Engine = {
+  scene: SceneMap;
+  baked: Baked | null;
+  player: Walker;
+  pet: Walker | null;
+  held: Dir[]; // most recent last
+  warp: { w: Warp; since: number } | null;
+  lastMoveAt: number;
+  busy: boolean; // fading / leaving: no input
+};
+
+/** Is something editable focused? Then the game leaves the keyboard alone. */
+function typingSomewhere() {
+  const el = document.activeElement as HTMLElement | null;
+  if (!el || el === document.body) return false;
+  const tag = el.tagName;
+  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el.isContentEditable;
+}
+/** A focused link/button should get its own Enter/Space. */
+function onNativeControl() {
+  const tag = document.activeElement?.tagName;
+  return tag === "A" || tag === "BUTTON" || tag === "SUMMARY";
+}
+
+/** Lines starting with "Pip:" are spoken by Pip. */
+function sayDialog(lines: string[]): DialogSpec {
+  const pip = /^Pip:\s*/;
+  return {
+    speaker: lines.some((l) => pip.test(l)) ? "Pip" : undefined,
+    lines: lines.map((l) => l.replace(pip, "")),
+  };
+}
+const promptFor = (a: Interaction) => (a.kind === "open" ? a.prompt : "Look");
+
+export function Game({
+  gender,
+  pet,
+  selfGuided,
+  counts,
+  needsCharacter,
+}: {
+  gender: Gender;
+  pet: GamePet;
+  selfGuided: boolean;
+  counts: Counts;
+  needsCharacter: boolean;
+}) {
+  const router = useRouter();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const worldRef = useRef<HTMLDivElement>(null);
+  const petLabelRef = useRef<HTMLDivElement>(null);
+  const promptRef = useRef<HTMLDivElement>(null);
+  const fadeRef = useRef<HTMLDivElement>(null);
+  const restRef = useRef<HTMLFormElement>(null);
+  const padRef = useRef<PadHandle>(null);
+
+  const [sceneId, setSceneId] = useState<SceneId | null>(null);
+  const [k, setK] = useState(1); // CSS px per world px
+  const [reduced, setReduced] = useState(false);
+  const [dialog, setDialog] = useState<{ key: number; spec: DialogSpec; href?: string } | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [banner, setBanner] = useState<{ key: number; text: string } | null>(null);
+  const [prompt, setPrompt] = useState<string | null>(null);
+  const [hint, setHint] = useState(false);
+
+  // Mirrors of UI state for the game loop (set synchronously, before React re-renders).
+  const ui = useRef({ dialog: false, menu: false });
+  const api = useRef<{ go(href: string): void; rest(): void } | null>(null);
+
+  const openDialog = useCallback((spec: DialogSpec, href?: string) => {
+    ui.current.dialog = true;
+    setPrompt(null);
+    setDialog({ key: Date.now(), spec, href });
+  }, []);
+  const closeDialog = useCallback((yes: boolean, href?: string) => {
+    ui.current.dialog = false;
+    setDialog(null);
+    if (yes && href) api.current?.go(href);
+  }, []);
+  const toggleMenu = useCallback((open: boolean) => {
+    ui.current.menu = open;
+    if (open) setPrompt(null);
+    setMenuOpen(open);
+  }, []);
+  const chooseMenu = useCallback(
+    (e: MenuEntry) => {
+      toggleMenu(false);
+      if (e.href) api.current?.go(e.href);
+      else api.current?.rest();
+    },
+    [toggleMenu],
+  );
+
+  useEffect(() => {
+    const root = rootRef.current;
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext("2d");
+    if (!root || !canvas || !ctx) return;
+
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setReduced(reducedMotion);
+    const stepMs = reducedMotion ? 0 : STEP_MS;
+    const gapMs = reducedMotion ? REDUCED_GAP_MS : STEP_MS;
+    let cancelled = false;
+    const timers = new Set<number>();
+    const later = (fn: () => void, ms: number) => {
+      const id = window.setTimeout(() => {
+        timers.delete(id);
+        fn();
+      }, ms);
+      timers.add(id);
+    };
+    const sleep = (ms: number) => new Promise<void>((res) => later(res, ms));
+
+    // ---- sizing: integer device-pixel scale, crisp ----
+    const fx = document.createElement("canvas");
+    let scale = 1;
+    let dpr = 1;
+    const resize = () => {
+      dpr = window.devicePixelRatio || 1;
+      const w = root.clientWidth;
+      const h = root.clientHeight;
+      canvas.width = Math.max(1, Math.round(w * dpr));
+      canvas.height = Math.max(1, Math.round(h * dpr));
+      canvas.style.width = `${w}px`;
+      canvas.style.height = `${h}px`;
+      fx.width = canvas.width;
+      fx.height = canvas.height;
+      scale = Math.max(1, Math.floor(Math.min(canvas.width / (VIEW_COLS * T), canvas.height / (VIEW_ROWS * T))));
+      setK(scale / dpr);
+    };
+    resize();
+    const ro = new ResizeObserver(resize);
+    ro.observe(root);
+
+    // ---- scenes ----
+    const petBehind = (scene: SceneMap, x: number, y: number, facing: Dir): Walker => {
+      const [dx, dy] = DELTA[OPPOSITE[facing]];
+      return isOpen(scene, x + dx, y + dy) ? walker(x + dx, y + dy, facing) : walker(x, y, facing);
+    };
+    const save = () => {
+      const p = eng.player;
+      savePosition({ scene: eng.scene.id, x: p.x, y: p.y, facing: p.dir });
+    };
+    const enterScene = (id: SceneId, x: number, y: number, facing: Dir) => {
+      const scene = SCENES[id];
+      eng.scene = scene;
+      eng.warp = null;
+      eng.player = walker(x, y, facing);
+      eng.pet = pet ? petBehind(scene, x, y, facing) : null;
+      eng.baked = bakedScene(scene, () => {
+        if (!cancelled && eng.scene === scene) eng.baked = bakedScene(scene, () => {});
+      });
+      setSceneId(id);
+      save();
+    };
+    const waitForTiles = async (maxMs: number) => {
+      for (let t = 0; t < maxMs && !eng.baked && !cancelled; t += 50) await sleep(50);
+    };
+
+    const fade = (to: 0 | 1) =>
+      new Promise<void>((res) => {
+        const el = fadeRef.current;
+        if (!el) return res();
+        const ms = reducedMotion ? 120 : FADE_MS;
+        el.style.transition = `opacity ${ms}ms linear`;
+        el.style.opacity = String(to);
+        later(res, ms + 20);
+      });
+    const showBanner = (text: string) => {
+      const key = Date.now();
+      setBanner({ key, text });
+      later(() => setBanner((b) => (b?.key === key ? null : b)), BANNER_MS);
+    };
+
+    const start = loadPosition(SCENES);
+    const first = start ?? { scene: "town" as SceneId, ...SCENES.town.spawn };
+    const eng: Engine = {
+      scene: SCENES[first.scene],
+      baked: null,
+      player: walker(first.x, first.y, first.facing),
+      pet: null,
+      held: [],
+      warp: null,
+      lastMoveAt: 0,
+      busy: true,
+    };
+    enterScene(first.scene, first.x, first.y, first.facing);
+
+    const intro = async () => {
+      await waitForTiles(700);
+      if (cancelled) return;
+      await fade(0);
+      if (cancelled) return;
+      eng.busy = false;
+      showBanner(eng.scene.name);
+      if (!controlsSeen.get()) {
+        controlsSeen.set();
+        setHint(true);
+        later(() => setHint(false), 9000);
+      }
+      if (!greeted.get()) {
+        greeted.set();
+        const lines = [greetingFor(istHour()), countsLine(counts, selfGuided)];
+        if (needsCharacter)
+          lines.push("Psst, you can choose how you look (and bring a cat or dog along) in Options. Press Esc for the menu.");
+        later(() => openDialog({ speaker: "Pip", lines }), reducedMotion ? 0 : 400);
+      }
+    };
+    void intro();
+
+    const doWarp = async (w: Warp) => {
+      if (!SCENES[w.to]) return;
+      eng.busy = true;
+      eng.warp = null;
+      await fade(1);
+      if (cancelled) return;
+      enterScene(w.to, w.toX, w.toY, w.facing);
+      await waitForTiles(700);
+      if (cancelled) return;
+      await fade(0);
+      eng.busy = false;
+      showBanner(eng.scene.name);
+    };
+
+    api.current = {
+      go: async (href: string) => {
+        if (eng.busy) return;
+        eng.busy = true;
+        eng.held.length = 0;
+        save();
+        await fade(1);
+        if (!cancelled) router.push(href);
+      },
+      rest: async () => {
+        if (eng.busy) return;
+        eng.busy = true;
+        save();
+        await fade(1);
+        restRef.current?.requestSubmit();
+      },
+    };
+
+    // ---- interactions ----
+    const actionHere = (): Interaction | null => {
+      const { scene, player: p } = eng;
+      const [dx, dy] = DELTA[p.dir];
+      const it = scene.interactables.find((i) => i.x === p.x + dx && i.y === p.y + dy);
+      if (it) return it.action;
+      const z = scene.zones.find((z) => p.x >= z.x && p.x < z.x + z.w && p.y >= z.y && p.y < z.y + z.h);
+      return z?.action ?? null;
+    };
+    const interact = () => {
+      const a = actionHere();
+      if (!a) return;
+      if (a.kind === "say") openDialog(sayDialog(a.lines));
+      else openDialog({ lines: [a.prompt], choice: true }, a.href);
+    };
+
+    // ---- input ----
+    const toPad = (key: string): Pad | null => {
+      if (A_KEYS.has(key)) return "a";
+      if (B_KEYS.has(key)) return "b";
+      const d = KEY_DIRS[key];
+      return d === "up" || d === "down" ? d : null;
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || typingSomewhere()) return;
+      if (A_KEYS.has(e.key) && onNativeControl()) return;
+      const dir = KEY_DIRS[e.key];
+      const known = dir || A_KEYS.has(e.key) || B_KEYS.has(e.key) || MENU_KEYS.has(e.key);
+      if (!known) return;
+      e.preventDefault(); // no page scroll / back navigation while playing
+      setHint(false);
+      if (eng.busy) return;
+
+      if (ui.current.dialog || ui.current.menu) {
+        if (ui.current.menu && (e.key === "m" || e.key === "M")) return toggleMenu(false);
+        const pad = toPad(e.key);
+        if (pad && !(pad === "a" && e.repeat)) padRef.current?.press(pad);
+        return;
+      }
+      if (dir) {
+        if (!eng.held.includes(dir)) eng.held.push(dir);
+      } else if (A_KEYS.has(e.key)) {
+        if (!e.repeat) interact();
+      } else if (MENU_KEYS.has(e.key)) {
+        toggleMenu(true);
+      }
+    };
+    const onKeyUp = (e: KeyboardEvent) => {
+      const dir = KEY_DIRS[e.key];
+      if (!dir) return;
+      const i = eng.held.indexOf(dir);
+      if (i >= 0) eng.held.splice(i, 1);
+    };
+    const clearKeys = () => {
+      eng.held.length = 0;
+      eng.warp = null;
+    };
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", clearKeys);
+    document.addEventListener("visibilitychange", clearKeys);
+
+    // ---- movement ----
+    const progress = (w: Walker, now: number) => (stepMs === 0 ? 1 : Math.min(1, (now - w.stepStart) / stepMs));
+    const pos = (w: Walker, now: number) => {
+      const t = progress(w, now);
+      return { x: (w.fromX + (w.x - w.fromX) * t) * T, y: (w.fromY + (w.y - w.fromY) * t) * T };
+    };
+    const frameOf = (w: Walker, now: number): 0 | 1 | 2 => {
+      const moving = now - w.stepStart < Math.max(stepMs, 1) && (w.x !== w.fromX || w.y !== w.fromY);
+      return moving ? (w.steps % 2 ? 1 : 2) : 0;
+    };
+    const stepTo = (w: Walker, x: number, y: number, now: number) => {
+      w.fromX = w.x;
+      w.fromY = w.y;
+      if (x !== w.x || y !== w.y) {
+        w.dir = x > w.x ? "right" : x < w.x ? "left" : y > w.y ? "down" : "up";
+        w.steps++;
+      }
+      w.x = x;
+      w.y = y;
+      w.stepStart = now;
+    };
+    const warpFor = (dir: Dir, tx: number, ty: number): Warp | undefined => {
+      const { scene, player: p } = eng;
+      // Walking into a door tile, or standing on an edge/mat warp and pushing on.
+      return (
+        scene.warps.find((w) => w.x === tx && w.y === ty && w.dir === dir) ??
+        (isOpen(scene, tx, ty) ? undefined : scene.warps.find((w) => w.x === p.x && w.y === p.y && w.dir === dir))
+      );
+    };
+
+    const update = (now: number) => {
+      const p = eng.player;
+      const dir = eng.held[eng.held.length - 1];
+      if (!dir) {
+        eng.warp = null;
+        return;
+      }
+      if (now - p.stepStart < gapMs) return;
+      const [dx, dy] = DELTA[dir];
+      const tx = p.x + dx;
+      const ty = p.y + dy;
+      const w = warpFor(dir, tx, ty);
+      if (w) {
+        p.dir = dir;
+        if (!eng.warp || eng.warp.w !== w) eng.warp = { w, since: now };
+        else if (now - eng.warp.since >= WARP_HOLD_MS) void doWarp(w);
+        return;
+      }
+      eng.warp = null;
+      if (!isOpen(eng.scene, tx, ty)) {
+        p.dir = dir; // bump: just turn to face it
+        return;
+      }
+      const fromX = p.x;
+      const fromY = p.y;
+      stepTo(p, tx, ty, now);
+      if (eng.pet) stepTo(eng.pet, fromX, fromY, now);
+      eng.lastMoveAt = now;
+      save();
+    };
+
+    // ---- render ----
+    let hour = istHour();
+    let hourAt = 0;
+    let lastPrompt: string | null = null;
+    let lastWorld = "";
+
+    const draw = (now: number) => {
+      const { scene, player, pet: petW } = eng;
+      const mapW = scene.width * T;
+      const mapH = scene.height * T;
+      const viewW = canvas.width / scale;
+      const viewH = canvas.height / scale;
+      const pp = pos(player, now);
+      const px = Math.round(pp.x);
+      const py = Math.round(pp.y);
+      const camX = mapW <= viewW ? (mapW - viewW) / 2 : Math.min(Math.max(px + T / 2 - viewW / 2, 0), mapW - viewW);
+      const camY = mapH <= viewH ? (mapH - viewH) / 2 : Math.min(Math.max(py + T / 2 - viewH / 2, 0), mapH - viewH);
+      const ox = Math.round(camX * scale);
+      const oy = Math.round(camY * scale);
+
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.fillStyle = BACKDROP;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.setTransform(scale, 0, 0, scale, -ox, -oy);
+      ctx.imageSmoothingEnabled = false;
+
+      const baked = eng.baked;
+      if (baked) ctx.drawImage(baked.below, 0, 0);
+
+      // The door darkens a little while the player holds into it.
+      if (eng.warp) {
+        const { w, since } = eng.warp;
+        if (w.x !== player.x || w.y !== player.y) {
+          ctx.fillStyle = `rgba(24,16,24,${Math.min(1, (now - since) / WARP_HOLD_MS) * 0.55})`;
+          ctx.fillRect(w.x * T, w.y * T, T, T);
+        }
+      }
+
+      const sprites: { y: number; draw: () => void }[] = [
+        { y: py + 0.5, draw: () => drawPerson(ctx, gender, player.dir, frameOf(player, now), px, py - 3) },
+      ];
+      if (pet && petW) {
+        const qp = pos(petW, now);
+        const qx = Math.round(qp.x);
+        const qy = Math.round(qp.y);
+        const idle = now - eng.lastMoveAt > PET_SIT_MS && progress(petW, now) >= 1;
+        sprites.push({
+          y: qy,
+          draw: () => drawPet(ctx, pet.species, pet.coat, petW.dir, idle ? "sit" : "walk", frameOf(petW, now), qx, qy),
+        });
+        const label = petLabelRef.current;
+        if (label) {
+          label.style.left = `${((qx + T / 2) * scale) / dpr}px`;
+          label.style.top = `${((qy + T + 1) * scale) / dpr}px`;
+        }
+      }
+      sprites.sort((a, b) => a.y - b.y).forEach((s) => s.draw());
+
+      if (baked?.above) ctx.drawImage(baked.above, 0, 0);
+
+      if (now - hourAt > 30_000) {
+        hour = istHour();
+        hourAt = now;
+      }
+      drawLighting(ctx, fx, scene, hour, scale, ox, oy);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+
+      // HTML overlays (labels, pet name, prompt) ride along with the camera.
+      const world = worldRef.current;
+      const t = `translate(${-ox / dpr}px, ${-oy / dpr}px)`;
+      if (world && t !== lastWorld) {
+        world.style.transform = t;
+        lastWorld = t;
+      }
+      const bubble = promptRef.current;
+      if (bubble) {
+        bubble.style.left = `${((px + T / 2) * scale) / dpr}px`;
+        bubble.style.top = `${((py - 4) * scale) / dpr}px`;
+      }
+
+      const a = eng.busy || ui.current.dialog || ui.current.menu ? null : actionHere();
+      const text = a ? promptFor(a) : null;
+      if (text !== lastPrompt) {
+        lastPrompt = text;
+        setPrompt(text);
+      }
+    };
+
+    let raf = 0;
+    const frame = (now: number) => {
+      if (!eng.busy && !ui.current.dialog && !ui.current.menu) update(now);
+      draw(now);
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(raf);
+      timers.forEach((id) => window.clearTimeout(id));
+      ro.disconnect();
+      api.current = null;
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", clearKeys);
+      document.removeEventListener("visibilitychange", clearKeys);
+    };
+  }, [gender, pet, router, counts, selfGuided, needsCharacter, openDialog, toggleMenu]);
+
+  const scene = sceneId ? SCENES[sceneId] : null;
+  const entries = menuEntries(selfGuided);
+
+  return (
+    <div ref={rootRef} className="fixed inset-0 overflow-hidden select-none" style={{ background: BACKDROP }}>
+      <style>{GAME_CSS}</style>
+
+      {/* Screen readers and keyboard users: the same places, without the map. */}
+      <div className="sr-only focus-within:not-sr-only focus-within:fixed focus-within:top-3 focus-within:left-3 focus-within:z-40 focus-within:border-4 focus-within:border-ink focus-within:bg-paper focus-within:p-4">
+        <h1 className="font-pixel text-xl">Terabithia</h1>
+        <p>
+          A walkable town drawn on a canvas. Arrow keys or W A S D walk. Walk into a door and keep holding the
+          direction to go inside. Enter, Space or Z talks to things. Escape or M opens the menu. These links go to the
+          same places:
+        </p>
+        <ul>
+          {entries
+            .filter((e) => e.href)
+            .map((e) => (
+              <li key={e.id}>
+                <Link href={e.href!} className="underline">
+                  {e.label}
+                </Link>
+              </li>
+            ))}
+        </ul>
+      </div>
+
+      <canvas ref={canvasRef} aria-hidden className="absolute inset-0 block" style={{ imageRendering: "pixelated" }} />
+
+      <div ref={worldRef} aria-hidden className="pointer-events-none absolute top-0 left-0 will-change-transform">
+        {scene?.labels?.map((l) => (
+          <div
+            key={`${l.x},${l.y}`}
+            className="absolute -translate-x-1/2 -translate-y-1/2 pixel-border-thin bg-paper px-1.5 font-pixel text-sm leading-tight whitespace-nowrap"
+            style={{ left: (l.x + 0.5) * T * k, top: (l.y + 0.5) * T * k }}
+          >
+            {l.text}
+          </div>
+        ))}
+        {pet?.name && (
+          <div
+            ref={petLabelRef}
+            className="absolute -translate-x-1/2 font-pixel text-xs leading-none whitespace-nowrap text-paper"
+            style={{ textShadow: "0 1px 0 #282028, 1px 0 0 #282028, -1px 0 0 #282028, 0 -1px 0 #282028" }}
+          >
+            {pet.name}
+          </div>
+        )}
+        <div
+          ref={promptRef}
+          className={`absolute -translate-x-1/2 -translate-y-full ${prompt && !dialog && !menuOpen ? "" : "hidden"}`}
+        >
+          <div className="pixel-border-thin flex items-center gap-1.5 bg-paper px-2 py-0.5 font-pixel text-sm whitespace-nowrap">
+            <span className="bg-ink px-1 text-xs leading-tight text-paper">A</span>
+            {prompt}
+          </div>
+        </div>
+      </div>
+
+      {banner && (
+        <div key={banner.key} aria-live="polite" className="tb-banner pointer-events-none absolute top-4 left-4 z-10">
+          <div className="pixel-border bg-paper px-4 py-1.5 font-pixel text-lg sm:text-xl">{banner.text}</div>
+        </div>
+      )}
+
+      {hint && (
+        <p aria-hidden className="pointer-events-none absolute bottom-3 left-3 z-10 font-pixel text-sm text-paper/80">
+          Arrows: walk · A: Enter/Space/Z · Menu: Esc
+        </p>
+      )}
+
+      <button
+        type="button"
+        aria-label="Open menu"
+        onClick={(e) => {
+          e.currentTarget.blur();
+          if (!ui.current.dialog) toggleMenu(!menuOpen);
+        }}
+        className={`pixel-border-thin absolute top-3 right-3 z-10 cursor-pointer bg-paper px-2.5 py-1 font-pixel text-xl leading-none opacity-80 hover:opacity-100 ${
+          menuOpen ? "hidden" : ""
+        }`}
+      >
+        ☰
+      </button>
+
+      {menuOpen && (
+        <StartMenu ref={padRef} entries={entries} onChoose={chooseMenu} onClose={() => toggleMenu(false)} />
+      )}
+
+      {dialog && (
+        <GameDialog
+          key={dialog.key}
+          ref={padRef}
+          spec={dialog.spec}
+          reduced={reduced}
+          onClose={(yes) => closeDialog(yes, dialog.href)}
+        />
+      )}
+
+      <form ref={restRef} action="/auth/signout" method="post" className="hidden" />
+
+      <div ref={fadeRef} aria-hidden className="pointer-events-none absolute inset-0 z-30 bg-black opacity-100" />
+    </div>
+  );
+}
+
+const GAME_CSS = `
+@keyframes tb-banner {
+  0% { transform: translateX(calc(-100% - 1rem)); }
+  12%, 85% { transform: translateX(0); }
+  100% { transform: translateX(calc(-100% - 1rem)); }
+}
+.tb-banner { animation: tb-banner ${BANNER_MS}ms ease-out both; }
+@media (prefers-reduced-motion: reduce) { .tb-banner { animation: none; } }
+`;

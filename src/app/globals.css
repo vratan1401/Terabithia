@@ -1,0 +1,289 @@
+@import "tailwindcss";
+
+/*
+ * Terabithia: solid, flat handheld-era palette with near-black outlines.
+ * Token names are kept from v0.1 so existing classes keep working:
+ *   pink → brick red, mint → grass, sky → water, butter → sun.
+ * Text on pink / pink-deep / mint-deep should be paper (see `.on-dark`).
+ */
+:root {
+  --cream: #f8f0d8;
+  --paper: #fffaf0;
+  --ink: #282028; /* text + pixel outlines */
+  --ink-soft: #5a5060;
+  --pink: #d04848; /* brick red */
+  --pink-deep: #a83232;
+  --mint: #58a848; /* grass */
+  --mint-deep: #2f6b3a;
+  --sky: #4890d8; /* water */
+  --butter: #f8c838; /* sun */
+  --lavender: #9878c8;
+  --peach: #f09860;
+}
+
+@theme inline {
+  --color-cream: var(--cream);
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-pink: var(--pink);
+  --color-pink-deep: var(--pink-deep);
+  --color-mint: var(--mint);
+  --color-mint-deep: var(--mint-deep);
+  --color-sky: var(--sky);
+  --color-butter: var(--butter);
+  --color-lavender: var(--lavender);
+  --color-peach: var(--peach);
+  --font-pixel: var(--font-pixelify);
+  /* Readable font, only for real writing surfaces and long excerpts. */
+  --font-read: var(--font-nunito);
+  --font-sans: var(--font-nunito);
+}
+
+html,
+body {
+  background: var(--cream);
+  color: var(--ink);
+}
+
+/* The whole UI speaks pixel; `.font-read` opts long writing back out. */
+body {
+  font-family: var(--font-pixelify), monospace;
+  font-weight: 500;
+  font-size: 17px;
+  line-height: 1.55;
+  letter-spacing: 0.02em;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  /* very faint checker so the cream doesn't feel empty */
+  background-image:
+    linear-gradient(45deg, rgba(40, 32, 40, 0.025) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(40, 32, 40, 0.025) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(40, 32, 40, 0.025) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(40, 32, 40, 0.025) 75%);
+  background-size: 16px 16px;
+  background-position:
+    0 0,
+    0 8px,
+    8px -8px,
+    -8px 0;
+}
+
+.font-pixel {
+  font-family: var(--font-pixelify), monospace;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.font-read {
+  font-family: var(--font-nunito), system-ui, sans-serif;
+  font-weight: 400;
+  letter-spacing: normal;
+  line-height: 1.65;
+}
+
+/* Paper-coloured text for saturated fills (brick red, deep green). */
+.on-dark {
+  color: var(--paper);
+}
+
+/* Chunky pixel border: stepped corners, no border-radius */
+.pixel-border {
+  position: relative;
+  box-shadow:
+    0 -4px 0 0 var(--ink),
+    0 4px 0 0 var(--ink),
+    -4px 0 0 0 var(--ink),
+    4px 0 0 0 var(--ink),
+    6px 6px 0 2px rgba(40, 32, 40, 0.22);
+}
+
+.pixel-border-thin {
+  box-shadow:
+    0 -2px 0 0 var(--ink),
+    0 2px 0 0 var(--ink),
+    -2px 0 0 0 var(--ink),
+    2px 0 0 0 var(--ink);
+}
+
+/* Crisp pixel sprites */
+.pixelated {
+  image-rendering: pixelated;
+  shape-rendering: crispEdges;
+}
+
+/* Blinking "press to continue" arrow in dialog boxes */
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+.blink {
+  animation: blink 1s steps(1) infinite;
+}
+
+/* Writing surfaces: lined paper */
+.paper-lines {
+  background-color: var(--paper);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 31px,
+    rgba(72, 144, 216, 0.3) 31px,
+    rgba(72, 144, 216, 0.3) 32px
+  );
+  line-height: 32px;
+}
+
+:focus-visible {
+  outline: 3px dashed var(--pink-deep);
+  outline-offset: 4px;
+}
+
+/* ---------------------------------------------------------------------------
+ * Saving animation: one animal at a time hops over the barn door.
+ * The animal runs `--run` px left to right. Keyframe times equal the x
+ * fraction, and the arc is steep at the door so feet clear the top.
+ * Every style lasts 1100ms (HOP_MS in SaveButton.tsx) so the client knows
+ * when a hop is done. Strip: 176px wide, door box at x=72 (SaveButton.tsx).
+ */
+.hop-animal {
+  --run: 144px;
+  animation-duration: 1100ms;
+  animation-iteration-count: infinite;
+  animation-timing-function: linear;
+}
+
+@keyframes hop-high {
+  0% { transform: translate(0, 0); opacity: 0; }
+  26% { transform: translate(calc(var(--run) * 0.26), 0); }
+  29% { transform: translate(calc(var(--run) * 0.29), -15px); }
+  33% { transform: translate(calc(var(--run) * 0.33), -27px); }
+  41% { transform: translate(calc(var(--run) * 0.41), -34px); }
+  50% { transform: translate(calc(var(--run) * 0.50), -36px); }
+  59% { transform: translate(calc(var(--run) * 0.59), -34px); }
+  67% { transform: translate(calc(var(--run) * 0.67), -27px); }
+  71% { transform: translate(calc(var(--run) * 0.71), -15px); }
+  74% { transform: translate(calc(var(--run) * 0.74), 0); }
+  100% { transform: translate(var(--run), 0); opacity: 0; }
+  8%, 92% { opacity: 1; }
+}
+
+@keyframes hop-low {
+  0% { transform: translate(0, 0); opacity: 0; }
+  26% { transform: translate(calc(var(--run) * 0.26), 0); }
+  29% { transform: translate(calc(var(--run) * 0.29), -13px); }
+  33% { transform: translate(calc(var(--run) * 0.33), -24px); }
+  41% { transform: translate(calc(var(--run) * 0.41), -30px); }
+  50% { transform: translate(calc(var(--run) * 0.50), -32px); }
+  59% { transform: translate(calc(var(--run) * 0.59), -30px); }
+  67% { transform: translate(calc(var(--run) * 0.67), -24px); }
+  71% { transform: translate(calc(var(--run) * 0.71), -13px); }
+  74% { transform: translate(calc(var(--run) * 0.74), 0); }
+  78% { transform: translate(calc(var(--run) * 0.78), -3px); }
+  82% { transform: translate(calc(var(--run) * 0.82), 0); }
+  100% { transform: translate(var(--run), 0); opacity: 0; }
+  8%, 92% { opacity: 1; }
+}
+
+@keyframes hop-bouncy {
+  0% { transform: translate(0, 0); opacity: 0; }
+  10% { transform: translate(calc(var(--run) * 0.10), -6px); }
+  14% { transform: translate(calc(var(--run) * 0.14), 0); }
+  18% { transform: translate(calc(var(--run) * 0.18), -6px); }
+  22% { transform: translate(calc(var(--run) * 0.22), 0); }
+  26% { transform: translate(calc(var(--run) * 0.26), 0); }
+  29% { transform: translate(calc(var(--run) * 0.29), -15px); }
+  33% { transform: translate(calc(var(--run) * 0.33), -27px); }
+  41% { transform: translate(calc(var(--run) * 0.41), -34px); }
+  50% { transform: translate(calc(var(--run) * 0.50), -36px); }
+  59% { transform: translate(calc(var(--run) * 0.59), -34px); }
+  67% { transform: translate(calc(var(--run) * 0.67), -27px); }
+  71% { transform: translate(calc(var(--run) * 0.71), -15px); }
+  74% { transform: translate(calc(var(--run) * 0.74), 0); }
+  78% { transform: translate(calc(var(--run) * 0.78), -6px); }
+  82% { transform: translate(calc(var(--run) * 0.82), 0); }
+  86% { transform: translate(calc(var(--run) * 0.86), -4px); }
+  90% { transform: translate(calc(var(--run) * 0.90), 0); }
+  100% { transform: translate(var(--run), 0); opacity: 0; }
+  8%, 92% { opacity: 1; }
+}
+
+@keyframes hop-flutter {
+  0% { transform: translate(0, 0); opacity: 0; }
+  26% { transform: translate(calc(var(--run) * 0.26), 0); }
+  29% { transform: translate(calc(var(--run) * 0.29), -14px); }
+  33% { transform: translate(calc(var(--run) * 0.33), -26px); }
+  41% { transform: translate(calc(var(--run) * 0.41), -32px); }
+  46% { transform: translate(calc(var(--run) * 0.46), -29px); }
+  50% { transform: translate(calc(var(--run) * 0.50), -35px); }
+  55% { transform: translate(calc(var(--run) * 0.55), -30px); }
+  59% { transform: translate(calc(var(--run) * 0.59), -32px); }
+  67% { transform: translate(calc(var(--run) * 0.67), -26px); }
+  71% { transform: translate(calc(var(--run) * 0.71), -14px); }
+  74% { transform: translate(calc(var(--run) * 0.74), 0); }
+  100% { transform: translate(var(--run), 0); opacity: 0; }
+  8%, 92% { opacity: 1; }
+}
+
+@keyframes hop-leap {
+  0% { transform: translate(0, 0) rotate(0deg); opacity: 0; }
+  22% { transform: translate(calc(var(--run) * 0.22), 2px) rotate(0deg); }
+  26% { transform: translate(calc(var(--run) * 0.26), 0) rotate(0deg); }
+  29% { transform: translate(calc(var(--run) * 0.29), -17px) rotate(-10deg); }
+  33% { transform: translate(calc(var(--run) * 0.33), -32px) rotate(-10deg); }
+  41% { transform: translate(calc(var(--run) * 0.41), -39px) rotate(-10deg); }
+  50% { transform: translate(calc(var(--run) * 0.50), -42px) rotate(0deg); }
+  59% { transform: translate(calc(var(--run) * 0.59), -39px) rotate(10deg); }
+  67% { transform: translate(calc(var(--run) * 0.67), -32px) rotate(10deg); }
+  71% { transform: translate(calc(var(--run) * 0.71), -17px) rotate(10deg); }
+  74% { transform: translate(calc(var(--run) * 0.74), 0) rotate(0deg); }
+  100% { transform: translate(var(--run), 0) rotate(0deg); opacity: 0; }
+  8%, 92% { opacity: 1; }
+}
+
+@keyframes hop-scurry {
+  0% { transform: translate(0, 0); opacity: 0; }
+  6% { transform: translate(calc(var(--run) * 0.06), -2px); }
+  10% { transform: translate(calc(var(--run) * 0.10), 0); }
+  14% { transform: translate(calc(var(--run) * 0.14), -2px); }
+  18% { transform: translate(calc(var(--run) * 0.18), 0); }
+  22% { transform: translate(calc(var(--run) * 0.22), -2px); }
+  26% { transform: translate(calc(var(--run) * 0.26), 0); }
+  29% { transform: translate(calc(var(--run) * 0.29), -13px); }
+  33% { transform: translate(calc(var(--run) * 0.33), -24px); }
+  41% { transform: translate(calc(var(--run) * 0.41), -30px); }
+  50% { transform: translate(calc(var(--run) * 0.50), -32px); }
+  59% { transform: translate(calc(var(--run) * 0.59), -30px); }
+  67% { transform: translate(calc(var(--run) * 0.67), -24px); }
+  71% { transform: translate(calc(var(--run) * 0.71), -13px); }
+  74% { transform: translate(calc(var(--run) * 0.74), 0); }
+  78% { transform: translate(calc(var(--run) * 0.78), -2px); }
+  82% { transform: translate(calc(var(--run) * 0.82), 0); }
+  86% { transform: translate(calc(var(--run) * 0.86), -2px); }
+  90% { transform: translate(calc(var(--run) * 0.90), 0); }
+  100% { transform: translate(var(--run), 0); opacity: 0; }
+  8%, 92% { opacity: 1; }
+}
+
+.hop-high { animation-name: hop-high; }
+.hop-low { animation-name: hop-low; }
+.hop-bouncy { animation-name: hop-bouncy; }
+.hop-flutter { animation-name: hop-flutter; }
+.hop-leap { animation-name: hop-leap; }
+.hop-scurry { animation-name: hop-scurry; }
+
+@media (prefers-reduced-motion: reduce) {
+  .blink {
+    animation: none;
+  }
+  /* Static frame: the animal waits politely beside the door. */
+  .hop-animal {
+    animation: none !important;
+    transform: translate(calc(var(--run) * 0.22), 0);
+    opacity: 1;
+  }
+}

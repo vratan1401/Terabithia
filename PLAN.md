@@ -187,6 +187,32 @@ Future-proofing: `type + template + data jsonb + schema_version` means new homew
 - Therapist invite + sample-data seeding for her account
 - Plain mode toggle, day/night tint
 
+#### v0.2 iteration 1: decisions (Nov 2026)
+Building now: **polish + the town + character + pet + self-guided mode.** The rest of v0.2 (check-ins, Safe Card, PIN, therapist invite, plain mode, day/night) comes after.
+
+- **Font:** stay 100% pixel font (Pixelify Sans) for all UI. Make it *smoother*, not replaced: normal antialiasing, sizes ≥16px, medium weight, roomier line-height. Only the actual writing surfaces (letter/journal textarea + reading a page body) keep the readable font.
+- **Palette:** solid, flat GB-era colours with near-black outlines (original colours, not copied from any game):
+  grass `#58a848` / deep green `#2f6b3a`, brick red `#d04848` (deep `#a83232`), water `#4890d8`, sun `#f8c838`, peach `#f09860`, lavender `#9878c8`, cream bg `#f8f0d8`, paper `#fffaf0`, ink `#282028`, ink-soft `#5a5060`.
+- **Saving animation:** while any save runs (after ~250ms; shows ≥1 hop), animals take turns hopping over a red barn door: sheep, pig, cow, chicken, duck, cat, dog, frog, hamster. Original pixel art drawn in code. Static frame under reduced-motion.
+- **Town:** walkable canvas map on `/`. Arrows/WASD move on a tile grid. **No Enter/Space to enter**: walk into a door; if the direction is still held after a short pause (~300ms), the player goes in (GBA-style). The top menu stays so walking is optional.
+- **Character:** gender-based for now: girl / boy sprite. Chosen in `/settings`.
+- **Pet:** cat or dog, name, and a real coat colour (`PET_COATS` in `src/lib/profile.ts`). Follows the player along their path a step or two behind, sits when idle. No other function. Chosen in `/settings` with a live preview.
+- **Self-guided mode:** toggle in `/settings` (`profiles.guide_mode`: `therapist` | `self`). In self mode the app never mentions a therapist: no "from my therapist" options, sessions become optional "reflection check-ins", "bring to next session" becomes "things to think about". Nothing ever implies something is missing.
+- **Schema:** `supabase/migrations/0002_profile.sql` adds `profiles` (one row per user).
+
+#### v0.2 iteration 2: "Feels like a real GBA game" (Nov 2026)
+- **Art:** licensed free pixel-art packs (CC0 preferred, e.g. Kenney, Ninja Adventure) in `public/game/`, with licences recorded in `public/game/LICENSES.md`. Never assets ripped from commercial games.
+- **Full-screen world at `/`:** no TopBar there; the camera follows the player around a bigger, denser town. It has street lamps, benches, flowers, fences, a pond and the harbour dock. Map contract: `src/components/game/types.ts`.
+- **Controls:** arrows/WASD walk. Doors: hold the direction (no button). Objects: face + **A = Enter/Space/Z**. **Start menu = Esc/M** (My House, Lab, Harbour, Archive, Book, Companion, Options, Rest).
+- **Feel:** fade transitions on doors, a location banner on arrival, a typewriter dialog box (Pip), lamp glow + time-of-day tint outdoors (IST), and **plain mode** (toggle in Me) shows a simple non-game menu instead.
+- **Interiors (minimal, walkable):**
+  - **My House:** one floor with TV (dialog), sofa, bed, and a table with a journal (opens `/house`). The back door leads to the **backyard**, where a **book on a pedestal** opens `/book`.
+  - **Lab:** beakers, flasks, a whiteboard, a desk. Desk notebook → sessions (`/lab`); whiteboard → bring-up list.
+  - **Archive:** shelves of files; a terminal/desk → `/archive`.
+  - **Harbour:** exterior building only; **standing on the dock** prompts to check anchors (`/harbour`).
+- **Pedestal book (`/book`):** chapters (`chapters` table: title + notes) plus free "jottings" per chapter (stored as `entries` with `template = 'jotting'` and `chapter_id`). Write anything.
+- App pages keep a "↩ Back to the world" link that returns to the exact spot (sessionStorage).
+
 ### v0.3: "Field Notes"
 - Insights + sightings
 - Goals (with revision history) + chapters UI
