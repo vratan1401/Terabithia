@@ -213,6 +213,15 @@ Building now: **polish + the town + character + pet + self-guided mode.** The re
 - **Pedestal book (`/book`):** chapters (`chapters` table: title + notes) plus free "jottings" per chapter (stored as `entries` with `template = 'jotting'` and `chapter_id`). Write anything.
 - App pages keep a "↩ Back to the world" link that returns to the exact spot (sessionStorage).
 
+#### v0.2 iteration 3: "Pip's Welcome Walk" (Nov 2026) ✅ shipped
+Full plan and script: `ONBOARDING_PLAN.md`.
+- **New-user flag:** `profiles.onboarded_at` (null = new). Set when the walk ends *or* is skipped, so Pip never nags. Migration `0004_onboarding.sql` (run ✅) backfilled every existing account as onboarded.
+- **First login:** Pip's dialog-led tour of the town. Hello + privacy → optional choices (character, cat/dog/none, therapist/on my own/not sure yet; each saves instantly and appears on the spot) → controls → camera glides to My House, Lab, Harbour, Archive → plain mode + Rest → send-off. Skippable at every step; an unfinished walk offers to resume.
+- **Plain mode:** a welcome card with "Got it" instead of the walk.
+- **Replay:** Options → "🌱 Take Pip's welcome walk again" (`/?welcome=1`, no DB change).
+- **Welcome back** (from §4 rule 3): `profiles.last_seen_on` (IST date, ≤1 write/day). Away ≥ 14 days → Pip's warm welcome-back + a `returned` row in `milestones`. No "you missed…".
+- Engine: dialogs support any list of options (B/Esc = last option, so keep "later/skip" last); the camera can glide to a point and back; the world no longer restarts when profile props refresh mid-visit.
+
 ### v0.3: "Field Notes"
 - Insights + sightings
 - Goals (with revision history) + chapters UI
