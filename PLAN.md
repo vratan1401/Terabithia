@@ -222,6 +222,9 @@ Full plan and script: `ONBOARDING_PLAN.md`.
 - **Welcome back** (from §4 rule 3): `profiles.last_seen_on` (IST date, ≤1 write/day). Away ≥ 14 days → Pip's warm welcome-back + a `returned` row in `milestones`. No "you missed…".
 - Engine: dialogs support any list of options (B/Esc = last option, so keep "later/skip" last); the camera can glide to a point and back; the world no longer restarts when profile props refresh mid-visit.
 
+#### v0.2 iteration 4: iPad / touch (Nov 2026) ✅ shipped
+- On touch screens (`pointer: coarse`) the world shows an on-screen D-pad (slide to change direction) and an A button, feeding the same input as the keyboard. Hidden while a dialog or the menu is open; never shown on the laptop. The hint and Pip's controls lines switch to touch wording.
+
 ### v0.3: "Field Notes"
 - Insights + sightings
 - Goals (with revision history) + chapters UI

@@ -27,6 +27,7 @@ import { controlsSeen, greeted, isOpen, loadPosition, savePosition, welcomeStart
 import { T, bakedScene, drawLighting, type Baked } from "./render";
 import { SCENES } from "./scenes";
 import { StartMenu } from "./StartMenu";
+import { TouchPad } from "./TouchPad";
 import { WELCOME, welcomeBackLines } from "./welcome";
 
 export type GamePet = { species: Species; coat: Coat; name: string | null } | null;
@@ -126,10 +127,12 @@ export function Game({
   const fadeRef = useRef<HTMLDivElement>(null);
   const restRef = useRef<HTMLFormElement>(null);
   const padRef = useRef<PadHandle>(null);
+  const lastPad = useRef<Dir | null>(null);
 
   const [sceneId, setSceneId] = useState<SceneId | null>(null);
   const [k, setK] = useState(1); // CSS px per world px
   const [reduced, setReduced] = useState(false);
+  const [touch, setTouch] = useState(false);
   const [dialog, setDialog] = useState<{
     key: number;
     spec: DialogSpec;
@@ -157,7 +160,13 @@ export function Game({
 
   // Mirrors of UI state for the game loop (set synchronously, before React re-renders).
   const ui = useRef({ dialog: false, menu: false, touring: false });
-  const api = useRef<{ go(href: string): void; rest(): void } | null>(null);
+  const api = useRef<{
+    go(href: string): void;
+    rest(): void;
+    /** On-screen D-pad / A button (touch screens). */
+    padDir(prev: Dir | null, next: Dir | null): void;
+    padA(): void;
+  } | null>(null);
 
   const openDialog = useCallback((spec: DialogSpec, href?: string, resolve?: (choice: number) => void) => {
     ui.current.dialog = true;
@@ -193,6 +202,8 @@ export function Game({
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     setReduced(reducedMotion);
+    const coarse = window.matchMedia("(pointer: coarse)").matches;
+    setTouch(coarse);
     const stepMs = reducedMotion ? 0 : STEP_MS;
     const gapMs = reducedMotion ? REDUCED_GAP_MS : STEP_MS;
     let cancelled = false;
@@ -381,7 +392,7 @@ export function Game({
         if (cancelled) return;
       }
 
-      await ask(WELCOME.controls);
+      await ask(coarse ? WELCOME.controlsTouch : WELCOME.controls);
       for (const stop of WELCOME.stops) {
         if (cancelled) return;
         await glideTo(stop);
@@ -460,6 +471,19 @@ export function Game({
         save();
         await fade(1);
         restRef.current?.requestSubmit();
+      },
+      padDir: (prev, next) => {
+        // Always let go, even mid-fade, so nothing stays "held".
+        if (prev) {
+          const i = eng.held.indexOf(prev);
+          if (i >= 0) eng.held.splice(i, 1);
+        }
+        if (next && !eng.busy && !eng.held.includes(next)) eng.held.push(next);
+      },
+      padA: () => {
+        if (eng.busy || ui.current.dialog || ui.current.menu || ui.current.touring) return;
+        setHint(false);
+        interact();
       },
     };
 
@@ -787,7 +811,7 @@ export function Game({
 
       {hint && (
         <p aria-hidden className="pointer-events-none absolute bottom-3 left-3 z-10 font-pixel text-sm text-paper/80">
-          Arrows: walk · A: Enter/Space/Z · Menu: Esc
+          {touch ? "Pad: walk · A: look and talk · ☰: menu" : "Arrows: walk · A: Enter/Space/Z · Menu: Esc"}
         </p>
       )}
 
@@ -804,6 +828,17 @@ export function Game({
       >
         ☰
       </button>
+
+      {touch && (
+        <TouchPad
+          hidden={!!dialog || menuOpen || leaving}
+          onDir={(d) => {
+            api.current?.padDir(lastPad.current, d);
+            lastPad.current = d;
+          }}
+          onA={() => api.current?.padA()}
+        />
+      )}
 
       {menuOpen && (
         <StartMenu ref={padRef} entries={entries} onChoose={chooseMenu} onClose={() => toggleMenu(false)} />

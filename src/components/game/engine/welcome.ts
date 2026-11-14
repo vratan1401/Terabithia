@@ -41,6 +41,13 @@ export const WELCOME = {
     "Press Esc or M any time for the menu. It can take you straight anywhere, so walking is optional.",
     "Let me show you the town.",
   ],
+  controlsTouch: [
+    "Walk with the pad in the corner. Slide your thumb to change direction.",
+    "To go inside, walk into a door and keep holding the direction.",
+    "To look at something, face it and tap A.",
+    "Tap ☰ at the top any time for the menu. It can take you straight anywhere, so walking is optional.",
+    "Let me show you the town.",
+  ],
 
   stops: [
     {
