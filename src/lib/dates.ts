@@ -21,3 +21,11 @@ export function prettyDate(value: string): string {
     timeZone: TZ,
   }).format(d);
 }
+
+/** Whole days from one YYYY-MM-DD to another (b - a). */
+export function daysBetween(a: string, b: string): number {
+  return Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / 86_400_000);
+}
+
+/** Away at least this many days counts as "coming back after a break". */
+export const RETURN_AFTER_DAYS = 14;

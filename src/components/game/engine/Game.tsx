@@ -7,6 +7,7 @@
 // - A (Enter/Space/Z) on objects/zones, typewriter dialog, Start menu (Esc/M)
 // - optional pet that walks the player's exact path one tile behind and sits when idle
 // - outdoor time-of-day tint (IST) with lamp glow
+// - Pip's welcome walk for first visits: dialogs + camera glides to each place (see welcome.ts)
 
 import Link from "next/link";
 import { FarmOverlay } from "@/components/SaveButton";
@@ -14,17 +15,23 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { drawPerson, drawPet, type Coat, type Gender, type Species } from "@/components/town/art";
 import type { Dir, Interaction, SceneId, SceneMap, Warp } from "../types";
+import { saveWelcomeChoice, finishWelcome, type WelcomeChoice } from "@/app/(game)/actions";
+import { RETURN_AFTER_DAYS } from "@/lib/dates";
+import { PET_COATS } from "@/lib/pets";
 import { countsLine, greetingFor, istHour, type Counts } from "./clock";
 import { GameDialog, type DialogSpec, type Pad, type PadHandle } from "./GameDialog";
 import { menuEntries, type MenuEntry } from "./menu";
 import { useNight } from "@/components/ThemeToggle";
 import { isNight, setNight } from "@/lib/theme";
-import { controlsSeen, greeted, isOpen, loadPosition, savePosition } from "./position";
+import { controlsSeen, greeted, isOpen, loadPosition, savePosition, welcomeStarted } from "./position";
 import { T, bakedScene, drawLighting, type Baked } from "./render";
 import { SCENES } from "./scenes";
 import { StartMenu } from "./StartMenu";
+import { WELCOME, welcomeBackLines } from "./welcome";
 
 export type GamePet = { species: Species; coat: Coat; name: string | null } | null;
+/** "new" = first visit (finishing saves the flag); "replay" = asked for from Options. */
+export type WelcomeMode = "new" | "replay" | null;
 
 const STEP_MS = 170;
 const REDUCED_GAP_MS = 150; // minimum gap between instant steps
@@ -34,6 +41,7 @@ const PET_SIT_MS = 1200;
 const CHAIN_MS = 50;
 const FADE_MS = 260;
 const BANNER_MS = 2200;
+const GLIDE_MS = 900;
 /** Show at least this many tiles; the integer (device-pixel) scale is the largest that fits them. */
 const VIEW_COLS = 30;
 const VIEW_ROWS = 18;
@@ -62,6 +70,10 @@ type Engine = {
   warp: { w: Warp; since: number } | null;
   lastMoveAt: number;
   busy: boolean; // fading / leaving: no input
+  /** Camera centre (world px) drawn last frame. */
+  focus: { x: number; y: number };
+  /** Camera easing towards a point (world px), or back to the player when `to` is null. */
+  glide: { from: { x: number; y: number }; to: { x: number; y: number } | null; start: number; ms: number } | null;
 };
 
 /** Is something editable focused? Then the game leaves the keyboard alone. */
@@ -93,12 +105,17 @@ export function Game({
   selfGuided,
   counts,
   needsCharacter,
+  welcome,
+  awayDays,
 }: {
   gender: Gender;
   pet: GamePet;
   selfGuided: boolean;
   counts: Counts;
   needsCharacter: boolean;
+  welcome: WelcomeMode;
+  /** Days since the last visit (IST), or null if unknown/first visit. */
+  awayDays: number | null;
 }) {
   const router = useRouter();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -113,26 +130,45 @@ export function Game({
   const [sceneId, setSceneId] = useState<SceneId | null>(null);
   const [k, setK] = useState(1); // CSS px per world px
   const [reduced, setReduced] = useState(false);
-  const [dialog, setDialog] = useState<{ key: number; spec: DialogSpec; href?: string } | null>(null);
+  const [dialog, setDialog] = useState<{
+    key: number;
+    spec: DialogSpec;
+    href?: string;
+    resolve?: (choice: number) => void;
+  } | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [banner, setBanner] = useState<{ key: number; text: string } | null>(null);
   const [prompt, setPrompt] = useState<string | null>(null);
   const [hint, setHint] = useState(false);
   const [leaving, setLeaving] = useState(false);
 
+  // How the player looks right now. Starts from the server, but the welcome walk can change it
+  // on the spot; fresh server props (after any save) take over again.
+  type Look = { gender: Gender; pet: GamePet; selfGuided: boolean };
+  const propsKey = JSON.stringify([gender, pet, selfGuided]);
+  const [live, setLive] = useState<Look & { key: string }>({ gender, pet, selfGuided, key: propsKey });
+  if (live.key !== propsKey) setLive({ gender, pet, selfGuided, key: propsKey });
+  const liveRef = useRef<Look>(live);
+  useEffect(() => {
+    liveRef.current = live;
+  }, [live]);
+  // Read once when the world starts; later prop changes (server refreshes) must not restart it.
+  const initRef = useRef({ counts, needsCharacter, welcome, awayDays });
+
   // Mirrors of UI state for the game loop (set synchronously, before React re-renders).
-  const ui = useRef({ dialog: false, menu: false });
+  const ui = useRef({ dialog: false, menu: false, touring: false });
   const api = useRef<{ go(href: string): void; rest(): void } | null>(null);
 
-  const openDialog = useCallback((spec: DialogSpec, href?: string) => {
+  const openDialog = useCallback((spec: DialogSpec, href?: string, resolve?: (choice: number) => void) => {
     ui.current.dialog = true;
     setPrompt(null);
-    setDialog({ key: Date.now(), spec, href });
+    setDialog({ key: Date.now(), spec, href, resolve });
   }, []);
-  const closeDialog = useCallback((yes: boolean, href?: string) => {
+  const closeDialog = useCallback((choice: number, href?: string, resolve?: (choice: number) => void) => {
     ui.current.dialog = false;
     setDialog(null);
-    if (yes && href) api.current?.go(href);
+    if (resolve) resolve(choice);
+    else if (choice === 0 && href) api.current?.go(href);
   }, []);
   const toggleMenu = useCallback((open: boolean) => {
     ui.current.menu = open;
@@ -214,7 +250,7 @@ export function Game({
       eng.scene = scene;
       eng.warp = null;
       eng.player = walker(x, y, facing);
-      eng.pet = pet ? petBehind(scene, x, y, facing) : null;
+      eng.pet = liveRef.current.pet ? petBehind(scene, x, y, facing) : null;
       eng.baked = bakedScene(scene, () => {
         if (!cancelled && eng.scene === scene) eng.baked = bakedScene(scene, () => {});
       });
@@ -251,8 +287,113 @@ export function Game({
       warp: null,
       lastMoveAt: 0,
       busy: true,
+      focus: { x: 0, y: 0 },
+      glide: null,
     };
     enterScene(first.scene, first.x, first.y, first.facing);
+
+    // ---- Pip's welcome walk ----
+    const ask = (lines: string[], options?: string[]) =>
+      new Promise<number>((res) => {
+        if (cancelled) return res(-1);
+        openDialog({ speaker: "Pip", lines, options }, undefined, res);
+      });
+    /** Ease the camera to a tile (or back to the player with null) and wait until it arrives. */
+    const glideTo = (tile: { x: number; y: number } | null) => {
+      const ms = reducedMotion ? 0 : GLIDE_MS;
+      eng.glide = {
+        from: { ...eng.focus },
+        to: tile ? { x: tile.x * T + T / 2, y: tile.y * T + T / 2 } : null,
+        start: performance.now(),
+        ms,
+      };
+      return sleep(ms + 60);
+    };
+    const setLook = (patch: Partial<Look>) => {
+      liveRef.current = { ...liveRef.current, ...patch };
+      setLive((l) => ({ ...l, ...patch }));
+    };
+    const saveChoice = async (c: WelcomeChoice) => {
+      try {
+        await saveWelcomeChoice(c);
+      } catch {
+        await ask([WELCOME.saveFailed]);
+      }
+    };
+
+    const runWelcome = async (mode: "new" | "replay") => {
+      ui.current.touring = true;
+      eng.held.length = 0;
+      greeted.set();
+      controlsSeen.set();
+      const resumed = mode === "new" && welcomeStarted.get();
+      welcomeStarted.set();
+      const finish = async () => {
+        ui.current.touring = false;
+        if (mode === "new") await finishWelcome().catch(() => {}); // worst case: Pip offers again next time
+      };
+
+      // The walk happens in town.
+      if (eng.scene.id !== "town") {
+        eng.busy = true;
+        await fade(1);
+        if (cancelled) return;
+        const s = SCENES.town.spawn;
+        enterScene("town", s.x, s.y, s.facing);
+        await waitForTiles(700);
+        await fade(0);
+        eng.busy = false;
+        showBanner(eng.scene.name);
+      }
+
+      const go = await ask(resumed ? WELCOME.resume : WELCOME.hello, WELCOME.helloOptions);
+      if (cancelled) return;
+      if (go !== 0) {
+        await ask(WELCOME.skipped);
+        return finish();
+      }
+
+      if (mode === "new") {
+        if (!liveRef.current.gender) {
+          const i = await ask(WELCOME.character.lines, WELCOME.character.options);
+          if (i === 0 || i === 1) {
+            const g = i === 0 ? "girl" : "boy";
+            setLook({ gender: g });
+            await saveChoice({ kind: "character", value: g });
+          }
+        }
+        if (!liveRef.current.pet) {
+          const i = await ask(WELCOME.pet.lines, WELCOME.pet.options);
+          if (i === 0 || i === 1) {
+            const species = i === 0 ? "cat" : "dog";
+            const { key, base, accent, belly } = PET_COATS[species][0];
+            setLook({ pet: { species, coat: { key, base, accent, belly }, name: null } });
+            await saveChoice({ kind: "pet", value: species });
+            await ask([WELCOME.pet.named]);
+          }
+        }
+        const m = await ask(WELCOME.mode.lines, WELCOME.mode.options);
+        const value = m === 0 ? "therapist" : m === 1 ? "self" : null;
+        if (value && (value === "self") !== liveRef.current.selfGuided) {
+          setLook({ selfGuided: value === "self" });
+          await saveChoice({ kind: "mode", value });
+        }
+        if (cancelled) return;
+      }
+
+      await ask(WELCOME.controls);
+      for (const stop of WELCOME.stops) {
+        if (cancelled) return;
+        await glideTo(stop);
+        showBanner(stop.name);
+        await ask(stop.lines(liveRef.current.selfGuided));
+      }
+      if (cancelled) return;
+      await glideTo(null);
+      await ask(WELCOME.extras);
+      await ask(WELCOME.farewell);
+      await finish();
+    };
 
     const intro = async () => {
       await waitForTiles(700);
@@ -261,6 +402,13 @@ export function Game({
       if (cancelled) return;
       eng.busy = false;
       showBanner(eng.scene.name);
+      const { welcome, awayDays, counts, needsCharacter } = initRef.current;
+      if (welcome) {
+        // Don't replay on refresh.
+        if (welcome === "replay") window.history.replaceState(null, "", "/");
+        later(() => void runWelcome(welcome), reducedMotion ? 0 : 400);
+        return;
+      }
       if (!controlsSeen.get()) {
         controlsSeen.set();
         setHint(true);
@@ -268,8 +416,12 @@ export function Game({
       }
       if (!greeted.get()) {
         greeted.set();
-        const lines = [greetingFor(istHour()), countsLine(counts, selfGuided)];
-        if (needsCharacter)
+        const self = liveRef.current.selfGuided;
+        const back = awayDays !== null && awayDays >= RETURN_AFTER_DAYS;
+        const lines = back
+          ? [...welcomeBackLines(awayDays), countsLine(counts, self)]
+          : [greetingFor(istHour()), countsLine(counts, self)];
+        if (needsCharacter && !liveRef.current.gender)
           lines.push("Psst, you can choose how you look (and bring a cat or dog along) in Options. Press Esc for the menu.");
         later(() => openDialog({ speaker: "Pip", lines }), reducedMotion ? 0 : 400);
       }
@@ -349,6 +501,7 @@ export function Game({
         if (pad && !(pad === "a" && e.repeat)) padRef.current?.press(pad);
         return;
       }
+      if (ui.current.touring) return; // between Pip's lines: the camera is gliding
       if (dir) {
         if (!eng.held.includes(dir)) eng.held.push(dir);
       } else if (A_KEYS.has(e.key)) {
@@ -444,6 +597,10 @@ export function Game({
     let lastWorld = "";
 
     const draw = (now: number) => {
+      const { gender, pet } = liveRef.current;
+      // A companion picked (or dropped) on the fly joins (or leaves) right away.
+      if (pet && !eng.pet) eng.pet = petBehind(eng.scene, eng.player.x, eng.player.y, eng.player.dir);
+      else if (!pet && eng.pet) eng.pet = null;
       const { scene, player, pet: petW } = eng;
       fitScale(scene);
       const mapW = scene.width * T;
@@ -454,8 +611,20 @@ export function Game({
       // Snap to device pixels (not whole art pixels) so walking and the camera glide smoothly.
       const px = Math.round(pp.x * scale) / scale;
       const py = Math.round(pp.y * scale) / scale;
-      const camX = mapW <= viewW ? (mapW - viewW) / 2 : Math.min(Math.max(px + T / 2 - viewW / 2, 0), mapW - viewW);
-      const camY = mapH <= viewH ? (mapH - viewH) / 2 : Math.min(Math.max(py + T / 2 - viewH / 2, 0), mapH - viewH);
+      let fx0 = px + T / 2;
+      let fy0 = py + T / 2;
+      const g = eng.glide;
+      if (g) {
+        const t = g.ms > 0 ? Math.min(1, (now - g.start) / g.ms) : 1;
+        const e = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2; // ease in-out
+        const to = g.to ?? { x: fx0, y: fy0 };
+        fx0 = g.from.x + (to.x - g.from.x) * e;
+        fy0 = g.from.y + (to.y - g.from.y) * e;
+        if (t >= 1 && !g.to) eng.glide = null; // back on the player: follow again
+      }
+      eng.focus = { x: fx0, y: fy0 };
+      const camX = mapW <= viewW ? (mapW - viewW) / 2 : Math.min(Math.max(fx0 - viewW / 2, 0), mapW - viewW);
+      const camY = mapH <= viewH ? (mapH - viewH) / 2 : Math.min(Math.max(fy0 - viewH / 2, 0), mapH - viewH);
       const ox = Math.round(camX * scale);
       const oy = Math.round(camY * scale);
 
@@ -519,7 +688,7 @@ export function Game({
         bubble.style.top = `${((py - 4) * scale) / dpr}px`;
       }
 
-      const a = eng.busy || ui.current.dialog || ui.current.menu ? null : actionHere();
+      const a = eng.busy || ui.current.dialog || ui.current.menu || ui.current.touring ? null : actionHere();
       const text = a ? promptFor(a) : null;
       if (text !== lastPrompt) {
         lastPrompt = text;
@@ -529,7 +698,7 @@ export function Game({
 
     let raf = 0;
     const frame = (now: number) => {
-      if (!eng.busy && !ui.current.dialog && !ui.current.menu) update(now);
+      if (!eng.busy && !ui.current.dialog && !ui.current.menu && !ui.current.touring) update(now);
       draw(now);
       raf = requestAnimationFrame(frame);
     };
@@ -546,11 +715,11 @@ export function Game({
       window.removeEventListener("blur", clearKeys);
       document.removeEventListener("visibilitychange", clearKeys);
     };
-  }, [gender, pet, router, counts, selfGuided, needsCharacter, openDialog, toggleMenu]);
+  }, [router, openDialog, toggleMenu]);
 
   const scene = sceneId ? SCENES[sceneId] : null;
   const night = useNight();
-  const entries = menuEntries(selfGuided, night);
+  const entries = menuEntries(live.selfGuided, night);
 
   return (
     <div ref={rootRef} className="fixed inset-0 overflow-hidden select-none" style={{ background: BACKDROP }}>
@@ -590,13 +759,13 @@ export function Game({
             {l.text}
           </div>
         ))}
-        {pet?.name && (
+        {live.pet?.name && (
           <div
             ref={petLabelRef}
             className="absolute -translate-x-1/2 font-pixel text-xs leading-none whitespace-nowrap text-paper"
             style={{ textShadow: "0 1px 0 #282028, 1px 0 0 #282028, -1px 0 0 #282028, 0 -1px 0 #282028" }}
           >
-            {pet.name}
+            {live.pet.name}
           </div>
         )}
         <div
@@ -627,7 +796,7 @@ export function Game({
         aria-label="Open menu"
         onClick={(e) => {
           e.currentTarget.blur();
-          if (!ui.current.dialog) toggleMenu(!menuOpen);
+          if (!ui.current.dialog && !ui.current.touring) toggleMenu(!menuOpen);
         }}
         className={`pixel-border-thin absolute top-3 right-3 z-10 cursor-pointer bg-paper px-2.5 py-1 font-pixel text-xl leading-none opacity-80 hover:opacity-100 ${
           menuOpen ? "hidden" : ""
@@ -646,7 +815,7 @@ export function Game({
           ref={padRef}
           spec={dialog.spec}
           reduced={reduced}
-          onClose={(yes) => closeDialog(yes, dialog.href)}
+          onClose={(choice) => closeDialog(choice, dialog.href, dialog.resolve)}
         />
       )}
 

@@ -97,6 +97,10 @@ export type Profile = Base & {
   pet_name: string | null;
   /** Hide the game layer and show a simple menu instead. */
   plain_mode: boolean;
+  /** null = new: hasn't finished or skipped Pip's welcome walk yet. */
+  onboarded_at: string | null;
+  /** Last IST date (YYYY-MM-DD) the world was opened. */
+  last_seen_on: string | null;
 };
 
 /** Every table included in exports/backups, in a sensible reading order. */

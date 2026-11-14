@@ -1,6 +1,7 @@
 import { SaveButton } from "@/components/SaveButton";
 import { CharacterPreview } from "@/components/town/SpritePreview";
-import { DialogBox, PageHeader, Panel } from "@/components/ui";
+import Link from "next/link";
+import { DialogBox, PageHeader, Panel, buttonClass } from "@/components/ui";
 import { PET_COATS, getProfile } from "@/lib/profile";
 import { saveCharacter, saveCompanion, saveOptions, savePlayMode } from "./actions";
 import { CompanionForm } from "./CompanionForm";
@@ -126,6 +127,13 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             </label>
             <SaveButton>Save options</SaveButton>
           </form>
+          <div className="mt-6 border-t-2 border-dashed border-ink/20 pt-4">
+            <Link href="/?welcome=1" className={buttonClass("butter")}>
+              <span aria-hidden>🌱</span>
+              Take Pip&apos;s welcome walk again
+            </Link>
+            <p className="mt-2 text-ink-soft">A one-minute tour of the town, the way you saw it on your first visit.</p>
+          </div>
         </Panel>
       </div>
     </div>

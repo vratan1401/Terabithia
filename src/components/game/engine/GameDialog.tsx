@@ -1,6 +1,6 @@
 "use client";
 
-// Bottom-of-screen text box: typewriter text, blinking ▼, optional Yes/No choice.
+// Bottom-of-screen text box: typewriter text, blinking ▼, optional choice (Yes/No or any options).
 // Keyboard input arrives through the imperative `press` handle (the game owns the keyboard).
 
 import { useEffect, useImperativeHandle, useState, type Ref } from "react";
@@ -8,7 +8,18 @@ import { useEffect, useImperativeHandle, useState, type Ref } from "react";
 export type Pad = "a" | "b" | "up" | "down" | "left" | "right";
 export type PadHandle = { press(k: Pad): void };
 
-export type DialogSpec = { speaker?: string; lines: string[]; choice?: boolean };
+export type DialogSpec = {
+  speaker?: string;
+  lines: string[];
+  /** Yes/No on the last line (same as options: ["Yes", "No"]). */
+  choice?: boolean;
+  /** Choices shown once the last line is typed. B picks the last one, so keep "later/skip" last. */
+  options?: string[];
+};
+
+/** The options a spec offers, or null for a plain message. */
+export const optionsOf = (spec: DialogSpec): string[] | null =>
+  spec.options?.length ? spec.options : spec.choice ? ["Yes", "No"] : null;
 
 const CHAR_MS = 28;
 
@@ -20,17 +31,18 @@ export function GameDialog({
 }: {
   spec: DialogSpec;
   reduced: boolean;
-  /** yes = the player chose "Yes" on a choice dialog. */
-  onClose: (yes: boolean) => void;
+  /** Index of the chosen option (0 = "Yes"), or -1 when there was nothing to choose. */
+  onClose: (choice: number) => void;
   ref: Ref<PadHandle>;
 }) {
   const [index, setIndex] = useState(0);
   const [typed, setTyped] = useState(reduced ? Infinity : 0);
-  const [yes, setYes] = useState(true);
+  const [pick, setPick] = useState(0);
+  const opts = optionsOf(spec);
   const line = spec.lines[index] ?? "";
   const done = typed >= line.length;
   const last = index >= spec.lines.length - 1;
-  const asking = !!spec.choice && last && done;
+  const asking = !!opts && last && done;
 
   useEffect(() => {
     if (reduced || done) return;
@@ -45,14 +57,18 @@ export function GameDialog({
       setTyped(reduced ? Infinity : 0);
       return;
     }
-    onClose(!!spec.choice && yes);
+    onClose(opts ? pick : -1);
   };
 
   useImperativeHandle(ref, () => ({
     press(k) {
       if (k === "a") advance();
-      else if (k === "b") onClose(false);
-      else if (asking) setYes((v) => !v);
+      else if (k === "b") onClose(opts ? opts.length - 1 : -1);
+      else if (asking && opts) {
+        const n = opts.length;
+        if (k === "up" || k === "left") setPick((i) => (i + n - 1) % n);
+        else setPick((i) => (i + 1) % n);
+      }
     },
   }));
 
@@ -68,21 +84,21 @@ export function GameDialog({
             aria-label="Choose"
             className="pixel-border bg-paper absolute right-2 bottom-full mb-5 flex flex-col gap-2 px-3 py-3 font-pixel text-xl"
           >
-            {[true, false].map((v) => (
+            {opts!.map((label, i) => (
               <button
-                key={String(v)}
+                key={label}
                 type="button"
-                onMouseEnter={() => setYes(v)}
+                onMouseEnter={() => setPick(i)}
                 onClick={(e) => {
                   e.currentTarget.blur();
-                  onClose(v);
+                  onClose(i);
                 }}
-                aria-pressed={yes === v}
-                className={`flex cursor-pointer items-center gap-2 px-3 py-0.5 text-left ${
-                  yes === v ? "pixel-border-thin bg-butter" : ""
+                aria-pressed={pick === i}
+                className={`flex cursor-pointer items-center gap-2 px-3 py-0.5 text-left whitespace-nowrap ${
+                  pick === i ? "pixel-border-thin bg-butter" : ""
                 }`}
               >
-                {v ? "Yes" : "No"}
+                {label}
               </button>
             ))}
           </div>

@@ -5,6 +5,7 @@ import type { Dir, SceneId, SceneMap } from "../types";
 export const POSITION_KEY = "terabithia.world.pos";
 const GREETED_KEY = "terabithia.greeted";
 const CONTROLS_KEY = "terabithia.controls.seen";
+const WELCOME_KEY = "terabithia.welcome.started";
 
 export type SavedPosition = { scene: SceneId; x: number; y: number; facing: Dir };
 
@@ -63,3 +64,5 @@ function flag(store: () => Storage, key: string): { get(): boolean; set(): void 
 export const greeted = flag(() => sessionStorage, GREETED_KEY);
 /** The tiny controls hint shows on the first visit only. */
 export const controlsSeen = flag(() => localStorage, CONTROLS_KEY);
+/** The welcome walk was started on this device (so an unfinished one can offer to resume). */
+export const welcomeStarted = flag(() => localStorage, WELCOME_KEY);
