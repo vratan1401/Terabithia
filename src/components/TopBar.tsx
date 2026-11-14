@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ConfirmSubmit } from "./ConfirmSubmit";
 import { ThemeToggle } from "./ThemeToggle";
 
 /** The app pages. The world itself lives at "/" and has no TopBar. */
@@ -42,7 +43,12 @@ export function TopBar() {
         </Link>
         <ThemeToggle />
         <form action="/auth/signout" method="post" className="shrink-0">
-          <button className="font-pixel text-base text-ink-soft hover:text-ink px-3 py-1.5 cursor-pointer">Leave</button>
+          <ConfirmSubmit
+            message="Leave for now? This will log you out. You can come back any time with a new sign-in link."
+            className="font-pixel text-base text-ink-soft hover:text-ink px-3 py-1.5 cursor-pointer"
+          >
+            Leave
+          </ConfirmSubmit>
         </form>
       </div>
     </nav>

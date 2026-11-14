@@ -189,9 +189,16 @@ export function Game({
       toggleMenu(false);
       if (e.id === "theme") setNight(!isNight());
       else if (e.href) api.current?.go(e.href);
-      else api.current?.rest();
+      else
+        openDialog(
+          { speaker: "Pip", lines: ["Resting will log you out. You can come back any time with a new sign-in link.", "Log out and rest for now?"], choice: true },
+          undefined,
+          (i) => {
+            if (i === 0) api.current?.rest();
+          },
+        );
     },
-    [toggleMenu],
+    [toggleMenu, openDialog],
   );
 
   useEffect(() => {

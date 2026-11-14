@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { ArrowNav } from "@/components/ArrowNav";
 import { DialogBox, PixelButton, buttonClass } from "@/components/ui";
 import { finishWelcomeForm } from "@/app/(game)/actions";
@@ -91,9 +92,12 @@ export function PlainHome({
         </Link>
         <ThemeToggle className={buttonClass("lavender")} />
         <form action="/auth/signout" method="post">
-          <button className="cursor-pointer px-2 py-1 font-pixel text-base text-ink-soft hover:text-ink">
+          <ConfirmSubmit
+            message="Rest for now? This will log you out. You can come back any time with a new sign-in link."
+            className="cursor-pointer px-2 py-1 font-pixel text-base text-ink-soft hover:text-ink"
+          >
             💤 Rest
-          </button>
+          </ConfirmSubmit>
         </form>
       </div>
 
