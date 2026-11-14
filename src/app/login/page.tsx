@@ -1,21 +1,41 @@
 "use client";
 
-import { useState } from "react";
+import { use, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { ArrowNav } from "@/components/ArrowNav";
 import { FarmOverlay } from "@/components/SaveButton";
 import { DialogBox, Field, PixelButton, TextInput } from "@/components/ui";
 
-export default function LoginPage() {
-  const [email, setEmail] = useState("");
-  const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle");
-  const [msg, setMsg] = useState("");
+type State = "idle" | "sending" | "sent" | "verifying";
 
-  async function onSubmit(e: React.FormEvent) {
+function sendErrorMessage(error: { status?: number; code?: string; message: string }): string {
+  const code = error.code ?? "";
+  // Per-email cooldown: Supabase refuses a second email to the same address within ~60s.
+  const wait = error.message.match(/after (\d+) seconds?/i);
+  if (wait) return `A letter just went out. Give it ${wait[1]} seconds, then try again (or use the code from the email you already got).`;
+  if (error.status === 429 || code.includes("rate_limit")) {
+    return "Lots of letters went out in the last hour, so the post office needs a breather. Use the code from your newest email, or try again a bit later.";
+  }
+  if (code === "otp_disabled" || code === "user_not_found" || /signups? not allowed/i.test(error.message)) {
+    return "Hmm, that email isn't invited to Terabithia yet.";
+  }
+  return "Hmm, that didn't work. Please try again in a moment.";
+}
+
+export default function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const { error: linkError } = use(searchParams);
+  const [email, setEmail] = useState("");
+  const [token, setToken] = useState("");
+  const [state, setState] = useState<State>("idle");
+  const [msg, setMsg] = useState(
+    linkError ? "That link didn't open the door (it may be old, already used, or opened in another browser). Ask for a new one, or type the code from the email." : "",
+  );
+
+  async function sendLink(e: React.FormEvent) {
     e.preventDefault();
     setState("sending");
-    const supabase = createClient();
-    const { error } = await supabase.auth.signInWithOtp({
+    setMsg("");
+    const { error } = await createClient().auth.signInWithOtp({
       email,
       options: {
         // Invite-only: never create new accounts from this page.
@@ -24,19 +44,27 @@ export default function LoginPage() {
       },
     });
     if (error) {
-      setState("error");
-      const code = (error as { code?: string }).code ?? "";
-      if (error.status === 429 || code.includes("rate_limit")) {
-        setMsg("Lots of magic links went out recently, so the post office needs a breather. Try again in a little while, and use the newest email.");
-      } else if (code === "otp_disabled" || code === "user_not_found" || /signups? not allowed/i.test(error.message)) {
-        setMsg("Hmm, that email isn't invited to Terabithia yet.");
-      } else {
-        setMsg("Hmm, that didn't work. Please try again in a moment.");
-      }
+      setState("idle");
+      setMsg(sendErrorMessage(error));
     } else {
       setState("sent");
     }
   }
+
+  async function verifyCode(e: React.FormEvent) {
+    e.preventDefault();
+    setState("verifying");
+    setMsg("");
+    const { error } = await createClient().auth.verifyOtp({ email, token: token.trim(), type: "email" });
+    if (error) {
+      setState("sent");
+      setMsg("That code didn't match, or it has expired. Check it's from the newest email.");
+    } else {
+      window.location.assign("/");
+    }
+  }
+
+  const busy = state === "sending" || state === "verifying";
 
   return (
     <main className="min-h-screen flex items-center justify-center px-4">
@@ -46,12 +74,44 @@ export default function LoginPage() {
           Terabithia
         </h1>
 
-        {state === "sent" ? (
-          <DialogBox speaker="Pip">
-            A little letter is on its way to your inbox. Open it on this device to come in. ✉️
-          </DialogBox>
+        {state === "sent" || state === "verifying" ? (
+          <div className="space-y-5">
+            <DialogBox speaker="Pip">
+              A little letter is on its way to {email}. Tap the link in it, or type the code from it here. ✉️
+            </DialogBox>
+            <form onSubmit={verifyCode} className="pixel-border bg-paper p-6 space-y-5">
+              <Field label="Code from the email">
+                <TextInput
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  required
+                  pattern="[0-9]{6,10}"
+                  maxLength={10}
+                  value={token}
+                  onChange={(e) => setToken(e.target.value.replace(/\D/g, ""))}
+                  placeholder="123456"
+                  className="font-pixel text-2xl tracking-[0.3em] text-center"
+                />
+              </Field>
+              {msg && <p className="text-pink-deep">{msg}</p>}
+              <PixelButton type="submit" disabled={busy} aria-busy={busy} className="w-full">
+                {state === "verifying" ? "Opening the gate…" : "Come in"}
+              </PixelButton>
+              <button
+                type="button"
+                className="font-pixel text-sm text-ink-soft underline underline-offset-4 cursor-pointer"
+                onClick={() => {
+                  setState("idle");
+                  setToken("");
+                  setMsg("");
+                }}
+              >
+                Use a different email
+              </button>
+            </form>
+          </div>
         ) : (
-          <form onSubmit={onSubmit} className="pixel-border bg-paper p-6 space-y-5">
+          <form onSubmit={sendLink} className="pixel-border bg-paper p-6 space-y-5">
             <p className="font-pixel text-lg">Who goes there?</p>
             <Field label="Email">
               <TextInput
@@ -63,17 +123,13 @@ export default function LoginPage() {
                 placeholder="you@example.com"
               />
             </Field>
-            {state === "error" && <p className="text-pink-deep">{msg}</p>}
-            <PixelButton type="submit" disabled={state === "sending"} aria-busy={state === "sending"} className="w-full">
+            {msg && <p className="text-pink-deep">{msg}</p>}
+            <PixelButton type="submit" disabled={busy} aria-busy={busy} className="w-full">
               {state === "sending" ? "Sending…" : "Send me a magic link"}
             </PixelButton>
-            {state === "sending" && (
-              <div className="flex justify-center pt-2">
-                <FarmOverlay label="Sending…" />
-              </div>
-            )}
           </form>
         )}
+        {busy && <FarmOverlay label={state === "sending" ? "Sending…" : "Opening the gate…"} />}
       </div>
     </main>
   );
