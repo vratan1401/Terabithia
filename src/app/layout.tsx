@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Nunito, Pixelify_Sans } from "next/font/google";
 import "./globals.css";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
@@ -10,6 +10,12 @@ export const metadata: Metadata = {
   title: "Terabithia",
   description: "A cozy place for my therapy journey.",
   robots: { index: false, follow: false },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#f8f0d8",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

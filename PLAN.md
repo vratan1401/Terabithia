@@ -225,6 +225,11 @@ Full plan and script: `ONBOARDING_PLAN.md`.
 #### v0.2 iteration 4: iPad / touch (Nov 2026) ✅ shipped
 - On touch screens (`pointer: coarse`) the world shows an on-screen D-pad (slide to change direction) and an A button, feeding the same input as the keyboard. Hidden while a dialog or the menu is open; never shown on the laptop. The hint and Pip's controls lines switch to touch wording.
 
+#### v0.2 iteration 5: phone-friendly (Nov 2026) ✅ shipped
+- **World:** zoom adapts to screen size (~11 tiles across in portrait, ~30 on a laptop), no pinch/double-tap zoom or pull-to-refresh while playing, 2-column start menu on narrow phones, slimmer dialog on short (landscape) screens, keyboard hints hidden on touch.
+- **App pages:** top bar is icons-only below laptop width (labels via aria-label/title) and fits from 320px up with no sideways scroll; long words/links wrap (`overflow-wrap: anywhere`); a little less top padding on phones.
+- Checked with headless Chromium at 320/375/390/768/844x390/1024/1440.
+
 ### v0.3: "Field Notes"
 - Insights + sightings
 - Goals (with revision history) + chapters UI

@@ -64,7 +64,7 @@ export default async function HarbourPage() {
             return (
               <Panel key={a.id} tone="mint">
                 <div className="flex items-start justify-between gap-3">
-                  <div>
+                  <div className="min-w-0">
                     <h2 className="font-pixel text-xl">
                       <span aria-hidden className="mr-2">
                         {a.emoji || "⛵"}

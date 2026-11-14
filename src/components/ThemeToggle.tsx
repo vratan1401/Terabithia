@@ -14,7 +14,7 @@ export function useNight() {
 }
 
 /** 🌙 / ☀️ switch for the night theme. */
-export function ThemeToggle({ className }: { className?: string }) {
+export function ThemeToggle({ className, compact }: { className?: string; /** Emoji only below laptop width. */ compact?: boolean }) {
   const night = useNight();
   return (
     <button
@@ -23,13 +23,14 @@ export function ThemeToggle({ className }: { className?: string }) {
       aria-pressed={night}
       title={night ? "Switch to day" : "Switch to night"}
       className={
-        className ?? "font-pixel text-base px-3 py-1 hover:bg-butter shrink-0 cursor-pointer"
+        className ?? "font-pixel text-base px-1 sm:px-3 lg:px-2 py-1 hover:bg-butter shrink-0 cursor-pointer"
       }
+      aria-label={night ? "Switch to day" : "Switch to night"}
     >
-      <span aria-hidden className="mr-1">
+      <span aria-hidden className={compact ? "lg:mr-1" : "mr-1"}>
         {night ? "☀️" : "🌙"}
       </span>
-      {night ? "Day" : "Night"}
+      <span className={compact ? "hidden lg:inline" : undefined}>{night ? "Day" : "Night"}</span>
     </button>
   );
 }

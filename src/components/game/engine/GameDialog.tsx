@@ -76,7 +76,7 @@ export function GameDialog({
   const rest = line.slice(shown.length);
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center px-3 pb-4 sm:pb-6">
+    <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center px-3 pb-4 sm:pb-6 [@media(max-height:500px)]:pb-2">
       <div className="pointer-events-auto relative w-full max-w-3xl">
         {asking && (
           <div
@@ -107,7 +107,7 @@ export function GameDialog({
           role="dialog"
           aria-label={spec.speaker ? `${spec.speaker} says` : "Message"}
           onClick={advance}
-          className="pixel-border relative min-h-28 cursor-pointer bg-paper px-5 pt-5 pb-6 sm:min-h-32"
+          className="pixel-border relative min-h-24 cursor-pointer bg-paper px-4 pt-5 pb-6 sm:min-h-32 sm:px-5 [@media(max-height:500px)]:min-h-0 [@media(max-height:500px)]:pt-4 [@media(max-height:500px)]:pb-4"
         >
           {spec.speaker && (
             <div className="pixel-border-thin absolute -top-4 left-4 bg-butter px-2 py-0.5 font-pixel text-base">
@@ -117,7 +117,7 @@ export function GameDialog({
           <p className="sr-only" aria-live="polite">
             {line}
           </p>
-          <p aria-hidden className="font-pixel text-lg leading-relaxed sm:text-xl">
+          <p aria-hidden className="font-pixel text-base leading-relaxed min-[400px]:text-lg sm:text-xl [@media(max-height:500px)]:text-base">
             {shown}
             <span className="opacity-0">{rest}</span>
           </p>

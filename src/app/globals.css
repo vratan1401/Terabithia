@@ -78,6 +78,11 @@ body {
   line-height: 1.55;
   letter-spacing: 0.02em;
   -webkit-font-smoothing: antialiased;
+  /* Long words/links in someone's writing wrap instead of pushing the page sideways on phones. */
+  overflow-wrap: anywhere;
+  /* Keep iOS from inflating text in landscape. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
   /* very faint checker so the cream doesn't feel empty */

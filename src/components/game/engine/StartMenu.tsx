@@ -35,9 +35,9 @@ export function StartMenu({
     <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-center px-3 pb-4 sm:pb-6">
       <nav
         aria-label="Start menu"
-        className="menu-pop pixel-border pointer-events-auto max-w-4xl bg-paper px-3 py-3 font-pixel text-lg sm:text-xl"
+        className="menu-pop pixel-border pointer-events-auto w-full max-w-4xl bg-paper px-2 py-3 font-pixel text-lg sm:w-auto sm:px-3 sm:text-xl"
       >
-        <ul className="flex flex-wrap justify-center gap-2">
+        <ul className="grid grid-cols-2 gap-1 min-[400px]:grid-cols-3 sm:flex sm:flex-wrap sm:justify-center sm:gap-2">
           {entries.map((e, i) => {
             const on = i === cursor;
             return (
@@ -50,7 +50,7 @@ export function StartMenu({
                     ev.currentTarget.blur();
                     onChoose(e);
                   }}
-                  className={`flex cursor-pointer items-center gap-2 px-3 py-1.5 whitespace-nowrap ${
+                  className={`flex w-full cursor-pointer items-center gap-2 px-3 py-2 whitespace-nowrap sm:py-1.5 ${
                     on ? "pixel-border-thin bg-butter" : "hover:bg-cream"
                   }`}
                 >
@@ -61,7 +61,7 @@ export function StartMenu({
             );
           })}
         </ul>
-        <p className="mt-2 text-center text-sm text-ink-soft">← → choose · Enter select · Esc close</p>
+        <p className="mt-2 text-center text-sm text-ink-soft pointer-coarse:hidden">← → choose · Enter select · Esc close</p>
       </nav>
     </div>
   );

@@ -46,6 +46,10 @@ const GLIDE_MS = 900;
 /** Show at least this many tiles; the integer (device-pixel) scale is the largest that fits them. */
 const VIEW_COLS = 30;
 const VIEW_ROWS = 18;
+/** On small screens show fewer tiles so they stay at least about this big (CSS px), never fewer than MIN_*. */
+const TILE_CSS = 34;
+const MIN_COLS = 10;
+const MIN_ROWS = 8;
 const BACKDROP = "#181018";
 
 const KEY_DIRS: Record<string, Dir> = {
@@ -98,6 +102,9 @@ function sayDialog(lines: string[]): DialogSpec {
     lines: lines.map((l) => l.replace(pip, "")),
   };
 }
+/** Unique keys for dialogs/banners (two can open in the same millisecond). */
+let keySeq = 0;
+const nextKey = () => ++keySeq;
 const promptFor = (a: Interaction) => (a.kind === "open" ? a.prompt : "Look");
 
 export function Game({
@@ -171,7 +178,7 @@ export function Game({
   const openDialog = useCallback((spec: DialogSpec, href?: string, resolve?: (choice: number) => void) => {
     ui.current.dialog = true;
     setPrompt(null);
-    setDialog({ key: Date.now(), spec, href, resolve });
+    setDialog({ key: nextKey(), spec, href, resolve });
   }, []);
   const closeDialog = useCallback((choice: number, href?: string, resolve?: (choice: number) => void) => {
     ui.current.dialog = false;
@@ -242,8 +249,11 @@ export function Game({
     };
     /** Zoom per scene: the town shows a wide view; small rooms zoom in just enough to fill the screen. */
     const fitScale = (scene: SceneMap) => {
-      const cols = Math.min(VIEW_COLS, scene.width + 4);
-      const rows = Math.min(VIEW_ROWS, scene.height + 3);
+      // Laptops see ~30x18 tiles; a phone in portrait sees ~11 across so the art isn't tiny.
+      const fitCols = Math.max(MIN_COLS, Math.round(canvas.width / dpr / TILE_CSS));
+      const fitRows = Math.max(MIN_ROWS, Math.round(canvas.height / dpr / TILE_CSS));
+      const cols = Math.min(VIEW_COLS, scene.width + 4, fitCols);
+      const rows = Math.min(VIEW_ROWS, scene.height + 3, fitRows);
       const want = Math.max(1, Math.floor(Math.min(canvas.width / (cols * T), canvas.height / (rows * T))));
       if (want !== scale) {
         scale = want;
@@ -289,7 +299,7 @@ export function Game({
         later(res, ms + 20);
       });
     const showBanner = (text: string) => {
-      const key = Date.now();
+      const key = nextKey();
       setBanner({ key, text });
       later(() => setBanner((b) => (b?.key === key ? null : b)), BANNER_MS);
     };
@@ -753,7 +763,12 @@ export function Game({
   const entries = menuEntries(live.selfGuided, night);
 
   return (
-    <div ref={rootRef} className="fixed inset-0 overflow-hidden select-none" style={{ background: BACKDROP }}>
+    <div
+      ref={rootRef}
+      className="fixed inset-0 overflow-hidden select-none"
+      // No pinch-zoom, double-tap zoom or pull-to-refresh while playing.
+      style={{ background: BACKDROP, touchAction: "none", overscrollBehavior: "none" }}
+    >
       <style>{GAME_CSS}</style>
       {leaving && <FarmOverlay label="On the way…" />}
 
@@ -817,7 +832,10 @@ export function Game({
       )}
 
       {hint && (
-        <p aria-hidden className="pointer-events-none absolute bottom-3 left-3 z-10 font-pixel text-sm text-paper/80">
+        <p
+          aria-hidden
+          className={`pointer-events-none absolute left-3 z-10 font-pixel text-sm text-paper/80 ${touch ? "top-16" : "bottom-3"}`}
+        >
           {touch ? "Pad: walk · A: look and talk · ☰: menu" : "Arrows: walk · A: Enter/Space/Z · Menu: Esc"}
         </p>
       )}
