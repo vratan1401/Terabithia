@@ -7,6 +7,7 @@
 // - A (Enter/Space/Z) on objects/zones, typewriter dialog, Start menu (Esc/M)
 // - optional pet that walks the player's exact path one tile behind and sits when idle
 // - outdoor time-of-day tint (IST) with lamp glow
+// - tap/click to move: shortest path to the tapped tile; doors are walked into, objects looked at
 // - Pip's welcome walk for first visits: dialogs + camera glides to each place (see welcome.ts)
 
 import Link from "next/link";
@@ -24,6 +25,7 @@ import { menuEntries, type MenuEntry } from "./menu";
 import { useNight } from "@/components/ThemeToggle";
 import { isNight, setNight } from "@/lib/theme";
 import { controlsSeen, greeted, isOpen, loadPosition, savePosition, welcomeStarted } from "./position";
+import { findPath, type Tile } from "./path";
 import { T, bakedScene, drawLighting, type Baked } from "./render";
 import { SCENES } from "./scenes";
 import { StartMenu } from "./StartMenu";
@@ -63,6 +65,16 @@ const MENU_KEYS = new Set(["Escape", "m", "M"]);
 const DELTA: Record<Dir, [number, number]> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 const OPPOSITE: Record<Dir, Dir> = { up: "down", down: "up", left: "right", right: "left" };
 
+/** Tap-to-move: tiles still to walk, then what to do on arrival. */
+type Route = {
+  steps: Tile[];
+  mark: Tile;
+  then: { kind: "none" } | { kind: "warp"; dir: Dir } | { kind: "look"; at: Tile | null };
+};
+/** A press that moved less than this (CSS px) and lasted under TAP_MS counts as a tap. */
+const TAP_SLOP = 12;
+const TAP_MS = 600;
+
 type Walker = { x: number; y: number; fromX: number; fromY: number; dir: Dir; stepStart: number; steps: number };
 const walker = (x: number, y: number, dir: Dir): Walker => ({ x, y, fromX: x, fromY: y, dir, stepStart: -1e9, steps: 0 });
 
@@ -75,6 +87,9 @@ type Engine = {
   warp: { w: Warp; since: number } | null;
   lastMoveAt: number;
   busy: boolean; // fading / leaving: no input
+  route: Route | null;
+  /** Camera offset (device px) and scale from the last frame, to turn taps into tiles. */
+  view: { ox: number; oy: number; scale: number };
   /** Camera centre (world px) drawn last frame. */
   focus: { x: number; y: number };
   /** Camera easing towards a point (world px), or back to the player when `to` is null. */
@@ -277,6 +292,7 @@ export function Game({
       const scene = SCENES[id];
       eng.scene = scene;
       eng.warp = null;
+      eng.route = null;
       eng.player = walker(x, y, facing);
       eng.pet = liveRef.current.pet ? petBehind(scene, x, y, facing) : null;
       eng.baked = bakedScene(scene, () => {
@@ -317,6 +333,8 @@ export function Game({
       busy: true,
       focus: { x: 0, y: 0 },
       glide: null,
+      route: null,
+      view: { ox: 0, oy: 0, scale: 1 },
     };
     enterScene(first.scene, first.x, first.y, first.facing);
 
@@ -495,6 +513,7 @@ export function Game({
           const i = eng.held.indexOf(prev);
           if (i >= 0) eng.held.splice(i, 1);
         }
+        if (next) eng.route = null;
         if (next && !eng.busy && !eng.held.includes(next)) eng.held.push(next);
       },
       padA: () => {
@@ -544,6 +563,7 @@ export function Game({
       }
       if (ui.current.touring) return; // between Pip's lines: the camera is gliding
       if (dir) {
+        eng.route = null;
         if (!eng.held.includes(dir)) eng.held.push(dir);
       } else if (A_KEYS.has(e.key)) {
         if (!e.repeat) interact();
@@ -596,9 +616,105 @@ export function Game({
       );
     };
 
+    const dirTo = (a: Tile, b: Tile): Dir | null =>
+      b.x > a.x ? "right" : b.x < a.x ? "left" : b.y > a.y ? "down" : b.y < a.y ? "up" : null;
+
+    /** The direction tap-to-move wants this frame; also handles arriving. */
+    const routeDir = (now: number): Dir | null => {
+      const r = eng.route;
+      if (!r) return null;
+      const p = eng.player;
+      while (r.steps.length && r.steps[0].x === p.x && r.steps[0].y === p.y) r.steps.shift();
+      const next = r.steps[0];
+      if (next) {
+        const d = dirTo(p, next);
+        if (d && Math.abs(next.x - p.x) + Math.abs(next.y - p.y) === 1) return d;
+        eng.route = null; // knocked off the path somehow: stop
+        return null;
+      }
+      if (r.then.kind === "warp") return r.then.dir; // keep walking into the door
+      if (now - p.stepStart < gapMs) return null; // finish the last step first
+      eng.route = null;
+      if (r.then.kind === "look") {
+        const face = r.then.at && dirTo(p, r.then.at);
+        if (face) p.dir = face;
+        interact();
+      }
+      return null;
+    };
+
+    /** Tap/click on the map: walk there (and into the door / up to the thing that was tapped). */
+    const tapAt = (clientX: number, clientY: number) => {
+      if (eng.busy || ui.current.dialog || ui.current.menu || ui.current.touring) return;
+      const rect = canvas.getBoundingClientRect();
+      const { ox, oy, scale: sc } = eng.view;
+      const wx = ((clientX - rect.left) * dpr + ox) / sc;
+      const wy = ((clientY - rect.top) * dpr + oy) / sc;
+      const tx = Math.floor(wx / T);
+      const ty = Math.floor(wy / T);
+      const { scene, player: p } = eng;
+      if (tx < 0 || ty < 0 || tx >= scene.width || ty >= scene.height) return;
+      setHint(false);
+      eng.held.length = 0;
+      const mark = { x: tx, y: ty };
+
+      // Tapped yourself: look at whatever is here / in front.
+      if (tx === p.x && ty === p.y) {
+        eng.route = null;
+        interact();
+        return;
+      }
+
+      const warp = scene.warps.find((w) => w.x === tx && w.y === ty);
+      const thing = scene.interactables.find((i) => i.x === tx && i.y === ty);
+      const zone = scene.zones.find((z) => tx >= z.x && tx < z.x + z.w && ty >= z.y && ty < z.y + z.h);
+
+      let goal: (x: number, y: number) => boolean;
+      let then: Route["then"];
+      if (warp) {
+        // Door tiles are walls: stand just in front and push in. Open edge/mat warps: stand on them.
+        const [dx, dy] = DELTA[warp.dir];
+        const at = isOpen(scene, tx, ty) ? { x: tx, y: ty } : { x: tx - dx, y: ty - dy };
+        goal = (x, y) => x === at.x && y === at.y;
+        then = { kind: "warp", dir: warp.dir };
+      } else if (thing) {
+        goal = (x, y) => Math.abs(x - tx) + Math.abs(y - ty) === 1;
+        then = { kind: "look", at: mark };
+      } else if (zone) {
+        goal = isOpen(scene, tx, ty) ? (x, y) => x === tx && y === ty : (x, y) => x >= zone.x && x < zone.x + zone.w && y >= zone.y && y < zone.y + zone.h;
+        then = { kind: "look", at: null };
+      } else if (isOpen(scene, tx, ty)) {
+        goal = (x, y) => x === tx && y === ty;
+        then = { kind: "none" };
+      } else {
+        // A wall, tree or water: get as close as the tile next to it.
+        goal = (x, y) => Math.abs(x - tx) + Math.abs(y - ty) === 1;
+        then = { kind: "none" };
+      }
+      const steps = findPath(scene, p, goal);
+      eng.route = steps ? { steps, mark, then } : null;
+    };
+
+    let press: { id: number; x: number; y: number; at: number } | null = null;
+    const onPointerDown = (e: PointerEvent) => {
+      if (e.button !== 0) return;
+      press = { id: e.pointerId, x: e.clientX, y: e.clientY, at: performance.now() };
+    };
+    const onPointerUp = (e: PointerEvent) => {
+      const pr = press;
+      press = null;
+      if (!pr || pr.id !== e.pointerId) return;
+      if (Math.hypot(e.clientX - pr.x, e.clientY - pr.y) > TAP_SLOP || performance.now() - pr.at > TAP_MS) return;
+      tapAt(e.clientX, e.clientY);
+    };
+    canvas.addEventListener("pointerdown", onPointerDown);
+    canvas.addEventListener("pointerup", onPointerUp);
+
     const update = (now: number) => {
       const p = eng.player;
-      const dir = eng.held[eng.held.length - 1];
+      const held = eng.held[eng.held.length - 1];
+      if (held) eng.route = null; // keys / pad always win
+      const dir = held ?? routeDir(now);
       if (!dir) {
         eng.warp = null;
         return;
@@ -668,6 +784,7 @@ export function Game({
       const camY = mapH <= viewH ? (mapH - viewH) / 2 : Math.min(Math.max(fy0 - viewH / 2, 0), mapH - viewH);
       const ox = Math.round(camX * scale);
       const oy = Math.round(camY * scale);
+      eng.view = { ox, oy, scale };
 
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.fillStyle = BACKDROP;
@@ -677,6 +794,15 @@ export function Game({
 
       const baked = eng.baked;
       if (baked) ctx.drawImage(baked.below, 0, 0);
+
+      // Tap-to-move target: a soft pulsing outline.
+      if (eng.route) {
+        const { x, y } = eng.route.mark;
+        const a = 0.45 + 0.35 * Math.sin(now / 160);
+        ctx.strokeStyle = `rgba(255,250,240,${a})`;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x * T + 1.5, y * T + 1.5, T - 3, T - 3);
+      }
 
       // The door darkens a little while the player holds into it.
       if (eng.warp) {
@@ -751,6 +877,8 @@ export function Game({
       timers.forEach((id) => window.clearTimeout(id));
       ro.disconnect();
       api.current = null;
+      canvas.removeEventListener("pointerdown", onPointerDown);
+      canvas.removeEventListener("pointerup", onPointerUp);
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("blur", clearKeys);
@@ -836,7 +964,7 @@ export function Game({
           aria-hidden
           className={`pointer-events-none absolute left-3 z-10 font-pixel text-sm text-paper/80 ${touch ? "top-16" : "bottom-3"}`}
         >
-          {touch ? "Pad: walk · A: look and talk · ☰: menu" : "Arrows: walk · A: Enter/Space/Z · Menu: Esc"}
+          {touch ? "Tap to walk · A: look and talk · ☰: menu" : "Arrows or click: walk · A: Enter/Space/Z · Menu: Esc"}
         </p>
       )}
 

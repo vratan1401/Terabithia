@@ -230,6 +230,10 @@ Full plan and script: `ONBOARDING_PLAN.md`.
 - **App pages:** top bar is icons-only below laptop width (labels via aria-label/title) and fits from 320px up with no sideways scroll; long words/links wrap (`overflow-wrap: anywhere`); a little less top padding on phones.
 - Checked with headless Chromium at 320/375/390/768/844x390/1024/1440.
 
+#### v0.2 iteration 6: tap / click to move (Nov 2026) ✅ shipped
+- Tap (or click) any tile: the player walks the shortest path there (`engine/path.ts`, BFS over `solid`). Tap a door → walks up and goes in; tap an object → walks beside it, faces it and looks/opens; tap yourself → look at what's here; tap a wall/tree/water → walks next to it. A soft pulsing outline marks the target.
+- Keys or the D-pad cancel a route instantly. Taps are ignored during dialogs, the menu and the welcome walk.
+
 ### v0.3: "Field Notes"
 - Insights + sightings
 - Goals (with revision history) + chapters UI

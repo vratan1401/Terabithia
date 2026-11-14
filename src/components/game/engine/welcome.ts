@@ -35,14 +35,15 @@ export const WELCOME = {
   saveFailed: "Hmm, I couldn't save that just now. You can set it in Options later.",
 
   controls: [
-    "Walk with the arrow keys, or W A S D.",
+    "Walk with the arrow keys or W A S D, or just click where you'd like to go.",
     "To go inside, walk into a door and keep holding the direction.",
     "To look at something, face it and press Enter, Space or Z.",
     "Press Esc or M any time for the menu. It can take you straight anywhere, so walking is optional.",
     "Let me show you the town.",
   ],
   controlsTouch: [
-    "Walk with the pad in the corner. Slide your thumb to change direction.",
+    "Tap anywhere to walk there. Tap a door to go in, or a thing to look at it.",
+    "There's a pad in the corner too, if you'd rather steer.",
     "To go inside, walk into a door and keep holding the direction.",
     "To look at something, face it and tap A.",
     "Tap ☰ at the top any time for the menu. It can take you straight anywhere, so walking is optional.",
