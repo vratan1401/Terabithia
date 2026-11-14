@@ -975,7 +975,7 @@ export function Game({
           e.currentTarget.blur();
           if (!ui.current.dialog && !ui.current.touring) toggleMenu(!menuOpen);
         }}
-        className={`pixel-border-thin absolute top-3 right-3 z-10 cursor-pointer bg-paper px-2.5 py-1 font-pixel text-xl leading-none opacity-80 hover:opacity-100 ${
+        className={`pixel-border-thin absolute top-3 right-3 z-10 cursor-pointer bg-paper px-2.5 py-1 font-pixel text-xl leading-none opacity-80 hover:opacity-100 pointer-coarse:opacity-45 ${
           menuOpen ? "hidden" : ""
         }`}
       >
