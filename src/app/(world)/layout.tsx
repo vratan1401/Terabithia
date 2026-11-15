@@ -3,10 +3,13 @@ import { TopBar } from "@/components/TopBar";
 import { ArrowNav } from "@/components/ArrowNav";
 import { createClient } from "@/lib/supabase/server";
 import { prettyDate } from "@/lib/dates";
+import { getVault } from "@/lib/vault/server";
+import { VaultGate } from "@/components/vault/VaultGate";
 
 export default async function WorldLayout({ children }: { children: React.ReactNode }) {
   // If the most recent weekly backup failed, show a small, calm banner.
   const supabase = await createClient();
+  const { userId, vault } = await getVault();
   const { data: lastRun } = await supabase
     .from("backup_runs")
     .select("ran_at,ok")
@@ -15,7 +18,7 @@ export default async function WorldLayout({ children }: { children: React.ReactN
     .limit(1)
     .maybeSingle();
 
-  return (
+  const page = (
     <>
       <ArrowNav />
       <TopBar />
@@ -32,5 +35,11 @@ export default async function WorldLayout({ children }: { children: React.ReactN
       )}
       <main className="max-w-5xl mx-auto px-4 py-6 sm:py-10">{children}</main>
     </>
+  );
+  if (!userId) return page;
+  return (
+    <VaultGate userId={userId} vault={vault}>
+      {page}
+    </VaultGate>
   );
 }

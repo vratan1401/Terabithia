@@ -1,4 +1,5 @@
 import { Field, Select, TextArea, TextInput } from "@/components/ui";
+import { seal } from "@/components/vault/SealedForm";
 import type { Anchor } from "@/lib/types";
 
 export const CADENCE_LABEL: Record<Anchor["cadence"], string> = {
@@ -11,6 +12,7 @@ export const CADENCE_LABEL: Record<Anchor["cadence"], string> = {
 /**
  * Name/emoji/why/cadence/source inputs shared by create + edit.
  * Self-guided mode hides "Suggested by" (keeping any saved value).
+ * Use inside a <SealedForm>: the name and "why" are encrypted.
  */
 export function AnchorFields({ anchor, selfGuided = false }: { anchor?: Anchor; selfGuided?: boolean }) {
   return (
@@ -20,11 +22,11 @@ export function AnchorFields({ anchor, selfGuided = false }: { anchor?: Anchor; 
           <TextInput name="emoji" maxLength={16} defaultValue={anchor?.emoji ?? ""} placeholder="🌊" />
         </Field>
         <Field label="Anchor">
-          <TextInput name="name" required maxLength={100} defaultValue={anchor?.name ?? ""} placeholder="Reading, a walk…" />
+          <TextInput name="name" required maxLength={100} {...seal("text", anchor?.name)} placeholder="Reading, a walk…" />
         </Field>
       </div>
       <Field label="Why it helps (optional)">
-        <TextArea name="why" rows={2} defaultValue={anchor?.why ?? ""} />
+        <TextArea name="why" rows={2} maxLength={2000} {...seal("text", anchor?.why)} />
       </Field>
       <div className={`grid gap-4 ${selfGuided ? "" : "sm:grid-cols-2"}`}>
         <Field label="How often">

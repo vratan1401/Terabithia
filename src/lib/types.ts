@@ -121,4 +121,5 @@ export const EXPORT_TABLES = [
   "milestones",
   "assessments",
   "profiles",
+  "vaults",
 ] as const;

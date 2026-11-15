@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { PendingButton } from "@/components/SaveButton";
 import { Tag } from "@/components/ui";
+import { Sealed } from "@/components/vault/Sealed";
+import { StartWriting } from "./StartWriting";
 import { prettyDate } from "@/lib/dates";
 import type { Homework, HomeworkStatus } from "@/lib/types";
-import { setHomeworkStatus, startHomeworkWriting } from "./actions";
+import { setHomeworkStatus } from "./actions";
 import type { LabWords } from "./wording";
 
 export const STATUS_LABEL: Record<HomeworkStatus, string> = {
@@ -26,14 +28,14 @@ export function HomeworkList({ items, words }: { items: Homework[]; words: LabWo
         <li key={h.id} className="pixel-border-thin bg-paper p-3 space-y-2">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <Link href={`/lab/homework/${h.id}`} className="font-pixel text-lg hover:underline underline-offset-4">
-              {h.title}
+              <Sealed value={h.title} />
             </Link>
             <span className="flex gap-2 items-center">
               {h.discuss_next_session && <Tag tone="butter">{words.hwDiscussTag}</Tag>}
               <Tag tone={STATUS_TONE[h.status]}>{STATUS_LABEL[h.status]}</Tag>
             </span>
           </div>
-          {h.instructions && <p className="font-read text-ink-soft whitespace-pre-line">{h.instructions}</p>}
+          {h.instructions && <Sealed as="p" value={h.instructions} className="font-read text-ink-soft whitespace-pre-line" />}
           {h.due_date && <p className="text-base text-ink-soft">Gently aiming for {prettyDate(h.due_date)}</p>}
           <div className="flex flex-wrap gap-2 pt-1">
             {(Object.keys(STATUS_LABEL) as HomeworkStatus[]).map((s) => (
@@ -47,9 +49,7 @@ export function HomeworkList({ items, words }: { items: Homework[]; words: LabWo
                 </PendingButton>
               </form>
             ))}
-            <form action={startHomeworkWriting.bind(null, h.id)} className="ml-auto">
-              <PendingButton className={`${chip} bg-mint`}>{h.entry_id ? "📖 Open writing" : "✏️ Start writing"}</PendingButton>
-            </form>
+            <StartWriting id={h.id} title={h.title} hasWriting={!!h.entry_id} className={`${chip} bg-mint`} />
           </div>
         </li>
       ))}

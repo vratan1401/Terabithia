@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/supabase/server";
-import { bool, oneOf, opt, tags, text } from "@/lib/forms";
+import { bool, oneOf, sealedOpt, sealedTags, sealedText } from "@/lib/forms";
 import type { EntryType } from "@/lib/types";
 
 const TYPES: readonly EntryType[] = ["journal", "letter", "reflection", "homework"];
@@ -12,10 +12,10 @@ function entryFields(fd: FormData) {
   const type = oneOf(fd, "type", TYPES, "journal");
   return {
     type,
-    title: opt(fd, "title", 200),
-    body: text(fd, "body"),
-    to_whom: type === "letter" ? opt(fd, "to_whom", 200) : null,
-    tags: tags(fd),
+    title: sealedOpt(fd, "title", 200),
+    body: sealedText(fd, "body"),
+    to_whom: type === "letter" ? sealedOpt(fd, "to_whom", 200) : null,
+    tags: sealedTags(fd),
     heavy: bool(fd, "heavy"),
   };
 }

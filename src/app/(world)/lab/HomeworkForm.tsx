@@ -1,4 +1,5 @@
 import { SaveButton } from "@/components/SaveButton";
+import { SealedForm, seal } from "@/components/vault/SealedForm";
 import { Field, Select, TextArea, TextInput } from "@/components/ui";
 import { prettyDate } from "@/lib/dates";
 import type { Homework, Session } from "@/lib/types";
@@ -22,12 +23,12 @@ export function HomeworkForm({
   words: LabWords;
 }) {
   return (
-    <form action={action} className="space-y-4">
+    <SealedForm action={action} className="space-y-4">
       <Field label={words.hwQuestion}>
-        <TextInput name="title" required maxLength={200} defaultValue={homework?.title ?? ""} placeholder="Write a letter to…" />
+        <TextInput name="title" required maxLength={200} {...seal("text", homework?.title)} placeholder="Write a letter to…" />
       </Field>
       <Field label="Notes / instructions">
-        <TextArea name="instructions" rows={3} defaultValue={homework?.instructions ?? ""} />
+        <TextArea name="instructions" rows={3} maxLength={100_000} {...seal("text", homework?.instructions)} />
       </Field>
       <div className="grid sm:grid-cols-2 gap-4">
         <Field label="Aiming for (optional)">
@@ -70,6 +71,6 @@ export function HomeworkForm({
         {words.hwDiscuss}
       </label>
       <SaveButton>{submitLabel}</SaveButton>
-    </form>
+    </SealedForm>
   );
 }

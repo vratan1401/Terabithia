@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/supabase/server";
-import { bool, date, int, oneOf, opt, req } from "@/lib/forms";
+import { bool, date, int, oneOf, opt, sealedOpt, sealedReq } from "@/lib/forms";
 import { todayIST } from "@/lib/dates";
 import type { HomeworkStatus } from "@/lib/types";
 
@@ -24,8 +24,8 @@ function sessionFields(fd: FormData) {
     date: date(fd, "date") ?? todayIST(),
     number: int(fd, "number", 1, 10_000),
     format: format === "in_person" || format === "online" ? format : null,
-    prep_notes: opt(fd, "prep_notes"),
-    takeaways: opt(fd, "takeaways"),
+    prep_notes: sealedOpt(fd, "prep_notes"),
+    takeaways: sealedOpt(fd, "takeaways"),
     mood_before: int(fd, "mood_before", 1, 5),
     mood_after: int(fd, "mood_after", 1, 5),
   };
@@ -77,8 +77,8 @@ export async function deleteSession(id: string) {
 
 function homeworkFields(fd: FormData) {
   return {
-    title: req(fd, "title", 200),
-    instructions: opt(fd, "instructions"),
+    title: sealedReq(fd, "title", 200),
+    instructions: sealedOpt(fd, "instructions"),
     due_date: date(fd, "due_date"),
     session_id: opt(fd, "session_id", 64),
     discuss_next_session: bool(fd, "discuss_next_session"),
@@ -122,8 +122,12 @@ export async function deleteHomework(id: string) {
   redirect("/lab");
 }
 
-/** Create a linked writing page in My House for this homework, then open it. */
-export async function startHomeworkWriting(id: string) {
+/**
+ * Create a linked writing page in My House for this homework, then open it.
+ * The title is encrypted, so the browser says whether it reads like a letter;
+ * the title's ciphertext is copied across as-is.
+ */
+export async function startHomeworkWriting(id: string, isLetter: boolean) {
   const { supabase } = await requireUser();
   const { data: hw, error: hwErr } = await supabase
     .from("homework")
@@ -144,11 +148,10 @@ export async function startHomeworkWriting(id: string) {
     if (existing) redirect(`/house/${existing.id}`);
   }
 
-  const isLetter = /letter/i.test(hw.title);
   const { data: entry, error } = await supabase
     .from("entries")
     .insert({
-      type: isLetter ? "letter" : "homework",
+      type: isLetter === true ? "letter" : "homework",
       title: hw.title,
       session_id: hw.session_id,
       body: "",
@@ -172,7 +175,7 @@ export async function startHomeworkWriting(id: string) {
 
 export async function addBringUp(fd: FormData) {
   const { supabase } = await requireUser();
-  const { error } = await supabase.from("bring_up").insert({ text: req(fd, "text", 1000) });
+  const { error } = await supabase.from("bring_up").insert({ text: sealedReq(fd, "text", 1000) });
   if (error) throw error;
   revalidateLab();
 }

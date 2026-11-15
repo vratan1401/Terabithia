@@ -1,9 +1,10 @@
 "use client";
 
-import { use, useState } from "react";
+import { use, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { ArrowNav } from "@/components/ArrowNav";
 import { FarmOverlay } from "@/components/SaveButton";
+import { forgetDevice } from "@/lib/vault/store";
 import { DialogBox, Field, PixelButton, TextInput } from "@/components/ui";
 
 type State = "idle" | "sending" | "sent" | "verifying";
@@ -30,6 +31,11 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ er
   const [msg, setMsg] = useState(
     linkError ? "That link didn't open the door (it may be old, already used, or opened in another browser). Ask for a new one, or type the code from the email." : "",
   );
+
+  // Arriving here means signed out: forget any unlock key remembered on this device.
+  useEffect(() => {
+    forgetDevice();
+  }, []);
 
   async function sendLink(e: React.FormEvent) {
     e.preventDefault();

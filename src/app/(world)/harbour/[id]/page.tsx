@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { SaveButton } from "@/components/SaveButton";
 import { Field, PageHeader, Panel, Select, TextArea } from "@/components/ui";
+import { Sealed } from "@/components/vault/Sealed";
+import { SealedForm, seal } from "@/components/vault/SealedForm";
 import { createClient } from "@/lib/supabase/server";
 import { prettyDate } from "@/lib/dates";
 import { getProfile } from "@/lib/profile";
@@ -25,9 +27,9 @@ export default async function AnchorPage({ params }: { params: Promise<{ id: str
       <Link href="/harbour" className="font-pixel text-base text-ink-soft hover:text-ink">
         ← Back to the harbour
       </Link>
-      <PageHeader emoji={a.emoji || "⛵"} title={a.name} subtitle={`Moored since ${prettyDate(a.started_at)}`} />
+      <PageHeader emoji={a.emoji || "⛵"} title={<Sealed value={a.name} />} subtitle={`Moored since ${prettyDate(a.started_at)}`} />
       <Panel>
-        <form action={updateAnchor.bind(null, a.id)} className="space-y-4">
+        <SealedForm action={updateAnchor.bind(null, a.id)} className="space-y-4">
           <AnchorFields anchor={a} selfGuided={profile.guide_mode === "self"} />
           <Field label="Status">
             <Select name="status" defaultValue={a.status}>
@@ -37,10 +39,10 @@ export default async function AnchorPage({ params }: { params: Promise<{ id: str
             </Select>
           </Field>
           <Field label="If retiring: why? (optional)">
-            <TextArea name="retired_reason" rows={2} defaultValue={a.retired_reason ?? ""} />
+            <TextArea name="retired_reason" rows={2} maxLength={2000} {...seal("text", a.retired_reason)} />
           </Field>
           <SaveButton>Save</SaveButton>
-        </form>
+        </SealedForm>
       </Panel>
       <form action={deleteAnchor.bind(null, a.id)} className="text-right">
         <ConfirmSubmit message="Remove this anchor from the harbour? Its history stays in your backups.">

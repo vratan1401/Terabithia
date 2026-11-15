@@ -2,6 +2,8 @@ import Link from "next/link";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { PendingButton } from "@/components/SaveButton";
 import { buttonClass, EmptyState, PageHeader, Panel, PixelButton, TextInput } from "@/components/ui";
+import { Sealed } from "@/components/vault/Sealed";
+import { SealedForm, seal } from "@/components/vault/SealedForm";
 import { getProfile } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
 import { prettyDate } from "@/lib/dates";
@@ -51,17 +53,17 @@ export default async function LabPage() {
 
       <div id="bring-up" className="scroll-mt-20">
         <Panel tone="butter" title={w.bringTitle}>
-          <form action={addBringUp} className="flex items-start gap-3 mb-4">
-            <TextInput name="text" required maxLength={1000} placeholder={w.bringPlaceholder} aria-label="New item" className="flex-1 min-w-0" />
+          <SealedForm action={addBringUp} className="flex items-start gap-3 mb-4">
+            <TextInput name="text" required maxLength={1000} {...seal("text")} placeholder={w.bringPlaceholder} aria-label="New item" className="flex-1 min-w-0" />
             <PendingButton className={buttonClass("butter", "shrink-0")}>Add</PendingButton>
-          </form>
+          </SealedForm>
           {bringUp.length === 0 ? (
             <p className="text-ink-soft">{w.bringEmpty}</p>
           ) : (
             <ul className="space-y-2">
               {bringUp.map((b) => (
                 <li key={b.id} className="flex items-start gap-3 bg-paper pixel-border-thin px-3 py-2">
-                  <span className="font-read flex-1 whitespace-pre-line">{b.text}</span>
+                  <Sealed value={b.text} className="font-read flex-1 whitespace-pre-line" />
                   {latest && (
                     <form action={resolveBringUp.bind(null, b.id, latest.id)}>
                       <PendingButton
@@ -124,9 +126,11 @@ export default async function LabPage() {
                       {w.showFormat && s.format && <span className="text-ink-soft">{FORMAT_LABEL[s.format]}</span>}
                     </div>
                     {s.takeaways ? (
-                      <p className="font-read text-ink-soft line-clamp-2 mt-1 whitespace-pre-line">{s.takeaways}</p>
+                      <Sealed as="p" value={s.takeaways} className="font-read text-ink-soft line-clamp-2 mt-1 whitespace-pre-line" />
                     ) : s.prep_notes ? (
-                      <p className="font-read text-ink-soft line-clamp-2 mt-1 whitespace-pre-line">{w.prepPrefix}: {s.prep_notes}</p>
+                      <p className="font-read text-ink-soft line-clamp-2 mt-1 whitespace-pre-line">
+                        {w.prepPrefix}: <Sealed value={s.prep_notes} />
+                      </p>
                     ) : null}
                   </Link>
                 </li>

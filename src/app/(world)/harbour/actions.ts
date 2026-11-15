@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/supabase/server";
-import { oneOf, opt, req } from "@/lib/forms";
+import { oneOf, opt, sealedOpt, sealedReq } from "@/lib/forms";
 import { todayIST } from "@/lib/dates";
 import type { Anchor, AnchorResult } from "@/lib/types";
 
@@ -20,9 +20,9 @@ function revalidateHarbour(id?: string) {
 
 function anchorFields(fd: FormData) {
   return {
-    name: req(fd, "name", 100),
+    name: sealedReq(fd, "name", 100),
     emoji: opt(fd, "emoji", 16),
-    why: opt(fd, "why", 2000),
+    why: sealedOpt(fd, "why", 2000),
     cadence: oneOf(fd, "cadence", CADENCES, "daily"),
     source: oneOf(fd, "source", SOURCES, "self"),
   };
@@ -45,7 +45,7 @@ export async function updateAnchor(id: string, fd: FormData) {
       ...anchorFields(fd),
       status,
       retired_at: status === "retired" ? (current?.retired_at ?? todayIST()) : null,
-      retired_reason: status === "retired" ? opt(fd, "retired_reason", 2000) : null,
+      retired_reason: status === "retired" ? sealedOpt(fd, "retired_reason", 2000) : null,
     })
     .eq("id", id)
     .is("deleted_at", null);

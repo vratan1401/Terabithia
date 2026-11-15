@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { SaveButton } from "@/components/SaveButton";
 import { EmptyState, Field, PageHeader, TextArea, TextInput, Tag } from "@/components/ui";
+import { Sealed } from "@/components/vault/Sealed";
+import { SealedForm, seal } from "@/components/vault/SealedForm";
 import { createClient } from "@/lib/supabase/server";
 import { todayIST } from "@/lib/dates";
 import type { Chapter } from "@/lib/types";
@@ -56,12 +58,12 @@ export default async function BookPage() {
                   return (
                     <li key={c.id}>
                       <Link href={`/book/${c.id}`} className="pixel-border-thin bg-cream hover:bg-paper-hi block p-3">
-                        <span className="font-pixel text-lg block">{c.title}</span>
+                        <Sealed value={c.title} className="font-pixel text-lg block" />
                         <span className="flex flex-wrap items-center gap-2 mt-1">
                           <span className="font-pixel text-base text-ink-soft">{chapterDates(c.start_date, c.end_date)}</span>
                           {!c.end_date && <Tag tone="mint">still open</Tag>}
                         </span>
-                        {c.notes && <span className="font-read text-ink-soft mt-2 line-clamp-2 block whitespace-pre-line">{c.notes}</span>}
+                        {c.notes && <Sealed value={c.notes} className="font-read text-ink-soft mt-2 line-clamp-2 block whitespace-pre-line" />}
                         <span className="font-pixel text-base text-ink-soft block mt-2">
                           ✏️ {n === 0 ? "Nothing jotted yet" : n === 1 ? "1 jotting" : `${n} jottings`}
                         </span>
@@ -76,18 +78,18 @@ export default async function BookPage() {
         right={
           <>
             <PageTitle>Start a new chapter</PageTitle>
-            <form action={createChapter} className="space-y-4">
+            <SealedForm action={createChapter} className="space-y-4">
               <Field label="What would you call it?">
-                <TextInput name="title" required maxLength={200} placeholder="e.g. The autumn I started again" />
+                <TextInput name="title" required maxLength={200} {...seal("text")} placeholder="e.g. The autumn I started again" />
               </Field>
               <Field label="When did it begin?">
                 <TextInput type="date" name="start_date" defaultValue={todayIST()} required />
               </Field>
               <Field label="A few words about it" hint="Optional. You can add or change this later.">
-                <TextArea name="notes" rows={4} maxLength={100_000} placeholder="What's this chapter about?" />
+                <TextArea name="notes" rows={4} maxLength={100_000} {...seal("text")} placeholder="What's this chapter about?" />
               </Field>
               <SaveButton>Begin this chapter</SaveButton>
-            </form>
+            </SealedForm>
           </>
         }
       />

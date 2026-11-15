@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/supabase/server";
-import { date, opt, req } from "@/lib/forms";
+import { date, sealedOpt, sealedReq } from "@/lib/forms";
 import { todayIST } from "@/lib/dates";
 
 /** Jottings are journal entries with this template, always tied to a chapter. */
@@ -30,8 +30,8 @@ function chapterFields(fd: FormData) {
   // A chapter can't end before it starts; treat that as ending the same day.
   if (end_date && end_date < start_date) end_date = start_date;
   return {
-    title: req(fd, "title", 200),
-    notes: opt(fd, "notes"),
+    title: sealedReq(fd, "title", 200),
+    notes: sealedOpt(fd, "notes"),
     start_date,
     end_date,
   };
@@ -99,8 +99,8 @@ export async function addJotting(chapterId: string, fd: FormData) {
     type: "journal",
     template: JOTTING,
     chapter_id: chapterId,
-    title: opt(fd, "title", 200),
-    body: req(fd, "body", 200_000),
+    title: sealedOpt(fd, "title", 200),
+    body: sealedReq(fd, "body", 200_000),
   });
   if (error) throw error;
 
@@ -112,7 +112,7 @@ export async function updateJotting(chapterId: string, id: string, fd: FormData)
   const { supabase } = await requireUser();
   const { error } = await supabase
     .from("entries")
-    .update({ title: opt(fd, "title", 200), body: req(fd, "body", 200_000) })
+    .update({ title: sealedOpt(fd, "title", 200), body: sealedReq(fd, "body", 200_000) })
     .eq("id", id)
     .eq("template", JOTTING)
     .is("deleted_at", null);

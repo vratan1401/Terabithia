@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { PageHeader, Panel } from "@/components/ui";
+import { Sealed } from "@/components/vault/Sealed";
 import { createClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/profile";
 import type { Homework, Session } from "@/lib/types";
@@ -27,7 +28,7 @@ export default async function HomeworkPage({ params }: { params: Promise<{ id: s
       <Link href="/lab" className="font-pixel text-base text-ink-soft hover:text-ink">
         ← Back to the lab
       </Link>
-      <PageHeader emoji={w.hwEmoji} title={hw.title} />
+      <PageHeader emoji={w.hwEmoji} title={<Sealed value={hw.title} />} />
       {hw.entry_id && (
         <p>
           <Link href={`/house/${hw.entry_id}`} className="font-pixel underline underline-offset-4">

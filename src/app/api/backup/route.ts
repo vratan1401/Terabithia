@@ -53,9 +53,9 @@ export async function GET(request: Request) {
       subject: `🌳 Your Terabithia backup for the week of ${prettyDate(todayIST())}`,
       text:
         `Hi! Here's this week's Terabithia backup.\n\n${summary}\n\n` +
-        `The zip has readable Markdown plus terabithia.json (the full copy).\n` +
-        `Keep it somewhere private. 🌱\n\n– Pip`,
-      attachments: [{ filename, content: Buffer.from(data) }],
+        `Your writing inside it stays locked: it opens only with your unlock phrase or recovery key.\n` +
+        `For a readable copy, use Archive → Download everything in Terabithia. 🌱\n\n– Pip`,
+      attachments: [{ filename, content: Buffer.from(data as ArrayBuffer) }],
     });
     if (error) throw new Error(`Resend: ${error.message}`);
 

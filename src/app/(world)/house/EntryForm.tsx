@@ -1,4 +1,5 @@
 import { SaveButton } from "@/components/SaveButton";
+import { SealedForm, seal } from "@/components/vault/SealedForm";
 import { Field, PaperArea, Select, TextInput } from "@/components/ui";
 import type { Entry, EntryType, GuideMode } from "@/lib/types";
 
@@ -15,7 +16,7 @@ export function typeLabels(mode: GuideMode): Record<EntryType, string> {
   return mode === "self" ? { ...TYPE_LABELS, homework: "🌱 Practice" } : TYPE_LABELS;
 }
 
-/** Shared create/edit form for entries. Works without client JS. */
+/** Shared create/edit form for entries. Title, recipient, writing and tags are encrypted in the browser. */
 export function EntryForm({
   action,
   entry,
@@ -31,7 +32,7 @@ export function EntryForm({
 }) {
   const labels = typeLabels(guideMode);
   return (
-    <form action={action} className="space-y-5">
+    <SealedForm action={action} className="space-y-5">
       <div className="grid sm:grid-cols-[180px_1fr] gap-5">
         <Field label="Kind">
           <Select name="type" defaultValue={entry?.type ?? defaultType}>
@@ -43,19 +44,19 @@ export function EntryForm({
           </Select>
         </Field>
         <Field label="Title">
-          <TextInput name="title" defaultValue={entry?.title ?? ""} placeholder="Untitled is fine too" maxLength={200} />
+          <TextInput name="title" {...seal("text", entry?.title)} placeholder="Untitled is fine too" maxLength={200} />
         </Field>
       </div>
 
       <Field label="To (for letters)" hint="Only saved when Kind is Letter.">
-        <TextInput name="to_whom" defaultValue={entry?.to_whom ?? ""} placeholder="Younger me, Mum, the anxiety…" />
+        <TextInput name="to_whom" {...seal("text", entry?.to_whom)} maxLength={200} placeholder="Younger me, Mum, the anxiety…" />
       </Field>
 
-      <PaperArea name="body" defaultValue={entry?.body ?? ""} placeholder="Write whatever wants to come out…" aria-label="Writing" autoFocus={!entry} />
+      <PaperArea name="body" {...seal("raw", entry?.body)} maxLength={200_000} placeholder="Write whatever wants to come out…" aria-label="Writing" autoFocus={!entry} />
 
       <div className="grid sm:grid-cols-[1fr_auto] gap-5 items-end">
         <Field label="Tags" hint="Comma separated, e.g. family, work">
-          <TextInput name="tags" defaultValue={entry?.tags.join(", ") ?? ""} />
+          <TextInput name="tags" {...seal("tags", entry?.tags)} />
         </Field>
         <label className="flex items-center gap-2 font-pixel text-base pb-2 cursor-pointer">
           <input type="checkbox" name="heavy" defaultChecked={entry?.heavy ?? false} className="size-5 accent-pink" />
@@ -64,6 +65,6 @@ export function EntryForm({
       </div>
 
       <SaveButton>{submitLabel}</SaveButton>
-    </form>
+    </SealedForm>
   );
 }

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { PendingButton, SaveButton } from "@/components/SaveButton";
 import { EmptyState, PageHeader, Panel, Tag } from "@/components/ui";
+import { Sealed } from "@/components/vault/Sealed";
+import { SealedForm } from "@/components/vault/SealedForm";
 import { getProfile } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
 import { daysAgoIST, prettyDate, todayIST } from "@/lib/dates";
@@ -69,7 +71,7 @@ export default async function HarbourPage() {
                       <span aria-hidden className="mr-2">
                         {a.emoji || "⛵"}
                       </span>
-                      {a.name}
+                      <Sealed value={a.name} />
                     </h2>
                     <p className="text-ink-soft">
                       {CADENCE_LABEL[a.cadence]}
@@ -80,7 +82,7 @@ export default async function HarbourPage() {
                     edit
                   </Link>
                 </div>
-                {a.why && <p className="font-read mt-2 whitespace-pre-line">{a.why}</p>}
+                {a.why && <Sealed as="p" value={a.why} className="font-read mt-2 whitespace-pre-line" />}
 
                 <div className="mt-4 bg-cream pixel-border-thin p-3">
                   <p className="font-pixel text-base mb-2">Today?</p>
@@ -135,10 +137,10 @@ export default async function HarbourPage() {
       )}
 
       <Panel title="⛵ Moor a new anchor">
-        <form action={createAnchor} className="space-y-4">
+        <SealedForm action={createAnchor} className="space-y-4">
           <AnchorFields selfGuided={selfGuided} />
           <SaveButton>Add anchor</SaveButton>
-        </form>
+        </SealedForm>
       </Panel>
 
       {resting.length > 0 && (
@@ -147,9 +149,9 @@ export default async function HarbourPage() {
             {resting.map((a) => (
               <li key={a.id} className="bg-paper pixel-border-thin px-3 py-2 flex flex-wrap items-center gap-3">
                 <span className="flex-1">
-                  {a.emoji || "⛵"} {a.name}{" "}
+                  {a.emoji || "⛵"} <Sealed value={a.name} />{" "}
                   <Tag tone={a.status === "paused" ? "butter" : "paper"}>{a.status === "paused" ? "resting" : "retired"}</Tag>
-                  {a.retired_reason && <span className="block font-read text-ink-soft">{a.retired_reason}</span>}
+                  {a.retired_reason && <Sealed value={a.retired_reason} className="block font-read text-ink-soft" />}
                 </span>
                 <form action={setAnchorStatus.bind(null, a.id, "active")}>
                   <PendingButton className="font-pixel text-sm hover:underline underline-offset-4 cursor-pointer">Bring back</PendingButton>

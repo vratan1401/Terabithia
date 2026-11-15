@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { DialogBox, PageHeader, Panel } from "@/components/ui";
+import { Sealed } from "@/components/vault/Sealed";
 import { createClient } from "@/lib/supabase/server";
 import { prettyDate } from "@/lib/dates";
 import { getProfile } from "@/lib/profile";
@@ -37,7 +38,7 @@ export default async function EntryPage({
       </Link>
       <PageHeader
         emoji={typeLabels(profile.guide_mode)[e.type].split(" ")[0]}
-        title={e.title || "Untitled"}
+        title={<Sealed value={e.title} fallback="Untitled" />}
         subtitle={`Started ${prettyDate(e.created_at)} · last touched ${prettyDate(e.updated_at)}`}
       />
 
@@ -51,7 +52,7 @@ export default async function EntryPage({
         <p className="font-pixel text-base text-ink-soft">
           This is your writing for {hwWord}{" "}
           <Link href="/lab" className="font-pixel text-ink underline underline-offset-4">
-            “{hw.title}”
+            “<Sealed value={hw.title} />”
           </Link>{" "}
           ({STATUS_LABEL[hw.status].toLowerCase()}).
         </p>

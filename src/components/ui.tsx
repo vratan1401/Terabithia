@@ -178,8 +178,8 @@ export function PageHeader({
   subtitle,
   actions,
 }: {
-  emoji: string;
-  title: string;
+  emoji: ReactNode;
+  title: ReactNode;
   subtitle?: string;
   actions?: ReactNode;
 }) {

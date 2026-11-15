@@ -1,4 +1,5 @@
-import { buttonClass, DialogBox, PageHeader, Panel, Tag } from "@/components/ui";
+import { DialogBox, PageHeader, Panel, Tag } from "@/components/ui";
+import { DownloadEverything } from "./DownloadEverything";
 import { getProfile } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
 import { prettyDate } from "@/lib/dates";
@@ -30,7 +31,7 @@ export default async function ArchivePage() {
       <Panel tone="lavender" title="📦 Download everything">
         <p className="mb-4">
           One zip with every {selfGuided ? "page, check-in, practice" : "page, session, homework"} and anchor as
-          readable Markdown, plus a full JSON copy you can re-import later.
+          readable Markdown, plus a full JSON copy. It&apos;s put together right here in your browser, because only you can unlock your writing.
         </p>
         <ul className="flex flex-wrap gap-2 mb-5">
           {COUNTED.map((c, i) => (
@@ -41,10 +42,10 @@ export default async function ArchivePage() {
             </li>
           ))}
         </ul>
-        {/* Plain link: the route streams a file download. */}
-        <a href="/api/export" download className={buttonClass("mint")}>
-          ⬇️ Download zip
-        </a>
+        <DownloadEverything />
+        <p className="mt-3 text-ink-soft">
+          It&apos;s unlocked so you can read it anywhere, so keep the file somewhere private.
+        </p>
       </Panel>
 
       <Panel title="✉️ Weekly email backup">

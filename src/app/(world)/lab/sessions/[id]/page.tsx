@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { PendingButton } from "@/components/SaveButton";
 import { DialogBox, PageHeader, Panel } from "@/components/ui";
+import { Sealed } from "@/components/vault/Sealed";
 import { createClient } from "@/lib/supabase/server";
 import { prettyDate, todayIST } from "@/lib/dates";
 import { getProfile } from "@/lib/profile";
@@ -74,7 +75,7 @@ export default async function SessionPage({
           <ul className="space-y-2">
             {openItems.map((b) => (
               <li key={b.id} className="flex items-start gap-3 bg-paper pixel-border-thin px-3 py-2">
-                <span className="font-read flex-1 whitespace-pre-line">{b.text}</span>
+                <Sealed value={b.text} className="font-read flex-1 whitespace-pre-line" />
                 <form action={resolveBringUp.bind(null, b.id, s.id)}>
                   <PendingButton className="font-pixel text-sm hover:underline underline-offset-4 cursor-pointer">
                     {w.resolve}
@@ -84,7 +85,9 @@ export default async function SessionPage({
             ))}
             {resolved.map((b) => (
               <li key={b.id} className="flex items-start gap-3 bg-mint/25 pixel-border-thin px-3 py-2">
-                <span className="font-read flex-1 whitespace-pre-line">✓ {b.text}</span>
+                <span className="font-read flex-1 whitespace-pre-line">
+                  ✓ <Sealed value={b.text} />
+                </span>
                 <form action={reopenBringUp.bind(null, b.id, s.id)}>
                   <PendingButton className="font-pixel text-sm text-ink-soft hover:underline underline-offset-4 cursor-pointer">
                     Undo

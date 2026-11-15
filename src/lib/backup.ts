@@ -1,9 +1,11 @@
-// Builds the Terabithia backup zip: readable Markdown + a full, re-importable JSON dump.
-// Used by both the "Download everything" button (user client, RLS) and the weekly cron (service client).
+// Builds the Terabithia backup zip.
+// - "Download everything" runs in the browser with the unlocked key (`open`): readable Markdown + readable JSON.
+// - The weekly cron runs on the server, which can't read anything: encrypted JSON (+ the vault row) only.
 
 import JSZip from "jszip";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { EXPORT_TABLES } from "./types";
+import { isSealed, sealedArraysOf, sealedColumnsOf } from "./vault/fields";
 import type { Anchor, AnchorLog, BringUp, Chapter, Entry, Homework, Session } from "./types";
 import { prettyDate, todayIST } from "./dates";
 
@@ -177,23 +179,67 @@ const README = (date: string) => `# Terabithia backup: ${date}
 - \`terabithia.json\`: every row of every table, including pages you "put away"
   (they have a \`deleted_at\` date). This is the file to re-import from.
 
-Keep this somewhere private. 🌳
+**This copy is unlocked: anyone who opens it can read it.** Keep it somewhere private. 🌳
 `;
+
+const README_SEALED = (date: string) => `# Terabithia backup: ${date} (locked)
+
+\`terabithia.json\` holds every row of every table, with your writing still encrypted,
+plus your lock (\`vaults\`: salts and wrapped keys only).
+
+It can only be read with your unlock phrase or recovery key. Without them, nobody can open it.
+For a readable copy, use Archive → Download everything while you're signed in. 🌳
+`;
+
+/** Opens every encrypted value in place (browser only, with the unlocked key). */
+async function openTables(tables: Tables, open: (v: string | null) => Promise<string | null>) {
+  for (const [table, rows] of Object.entries(tables)) {
+    const cols = sealedColumnsOf(table);
+    const arrays = sealedArraysOf(table);
+    if (!cols.length && !arrays.length) continue;
+    for (const row of rows) {
+      for (const c of cols) {
+        const v = row[c];
+        if (isSealed(v)) row[c] = await open(v).catch(() => "🔒 (couldn't be opened)");
+      }
+      for (const c of arrays) {
+        const list = row[c];
+        if (Array.isArray(list)) {
+          row[c] = await Promise.all(list.map((x) => (isSealed(x) ? open(x).catch(() => "🔒") : x)));
+        }
+      }
+    }
+  }
+}
 
 export async function buildBackup(
   supabase: SupabaseClient,
   userId?: string,
-): Promise<{ data: ArrayBuffer; filename: string; counts: Record<string, number> }> {
+  opts: { open?: (v: string | null) => Promise<string | null>; type?: "arraybuffer" | "blob" } = {},
+): Promise<{ data: ArrayBuffer | Blob; filename: string; counts: Record<string, number> }> {
   const results = await Promise.all(EXPORT_TABLES.map((t) => fetchAll(supabase, t, userId)));
   const tables = Object.fromEntries(EXPORT_TABLES.map((t, i) => [t, results[i]])) as Tables;
   const date = todayIST();
+  const counts = Object.fromEntries(EXPORT_TABLES.map((t) => [t, live(tables[t]).length]));
+  const type = opts.type ?? "arraybuffer";
+  const json = (readable: boolean) =>
+    JSON.stringify(
+      { app: "terabithia", format_version: 2, readable, exported_at: new Date().toISOString(), tables },
+      null,
+      2,
+    );
 
   const zip = new JSZip();
+  if (!opts.open) {
+    zip.file("README.md", README_SEALED(date));
+    zip.file("terabithia.json", json(false));
+    const data = await zip.generateAsync({ type, compression: "DEFLATE" });
+    return { data, filename: `terabithia-backup-${date}-locked.zip`, counts };
+  }
+
+  await openTables(tables, opts.open);
   zip.file("README.md", README(date));
-  zip.file(
-    "terabithia.json",
-    JSON.stringify({ app: "terabithia", format_version: 1, exported_at: new Date().toISOString(), tables }, null, 2),
-  );
+  zip.file("terabithia.json", json(true));
 
   const md = zip.folder("markdown")!;
   const entries = live(tables.entries) as unknown as Entry[];
@@ -227,7 +273,6 @@ export async function buildBackup(
   );
   md.file("bring-up.md", bringUpMd(live(tables.bring_up) as unknown as BringUp[], sessions));
 
-  const data = await zip.generateAsync({ type: "arraybuffer", compression: "DEFLATE" });
-  const counts = Object.fromEntries(EXPORT_TABLES.map((t) => [t, live(tables[t]).length]));
+  const data = await zip.generateAsync({ type, compression: "DEFLATE" });
   return { data, filename: `terabithia-backup-${date}.zip`, counts };
 }

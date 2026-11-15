@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { PendingButton, SaveButton } from "@/components/SaveButton";
 import { DialogBox, EmptyState, Field, PageHeader, PaperArea, TextArea, TextInput, Tag, buttonClass } from "@/components/ui";
+import { Sealed } from "@/components/vault/Sealed";
+import { SealedForm, seal } from "@/components/vault/SealedForm";
 import { createClient } from "@/lib/supabase/server";
 import { prettyDate } from "@/lib/dates";
 import type { Chapter, Entry } from "@/lib/types";
@@ -59,7 +61,7 @@ export default async function ChapterPage({
       <Link href="/book" className="font-pixel text-base text-ink-soft hover:text-ink">
         ← Back to all chapters
       </Link>
-      <PageHeader emoji="📖" title={c.title} subtitle={chapterDates(c.start_date, c.end_date)} />
+      <PageHeader emoji="📖" title={<Sealed value={c.title} />} subtitle={chapterDates(c.start_date, c.end_date)} />
 
       {savedMsg && (
         <DialogBox speaker="Pip" showArrow={false}>
@@ -75,7 +77,7 @@ export default async function ChapterPage({
                 {c.end_date ? <Tag tone="lavender">closed</Tag> : <Tag tone="mint">still open</Tag>}
               </div>
               {c.notes ? (
-                <p className="font-read whitespace-pre-line">{c.notes}</p>
+                <Sealed as="p" value={c.notes} className="font-read whitespace-pre-line" />
               ) : (
                 <p className="font-pixel text-base text-ink-soft">No notes about this chapter yet.</p>
               )}
@@ -83,9 +85,9 @@ export default async function ChapterPage({
 
             <details className="pixel-border-thin bg-cream p-3">
               <summary className="font-pixel text-base cursor-pointer">✏️ Edit this chapter</summary>
-              <form action={updateChapter.bind(null, c.id)} className="space-y-4 mt-4">
+              <SealedForm action={updateChapter.bind(null, c.id)} className="space-y-4 mt-4">
                 <Field label="Title">
-                  <TextInput name="title" required maxLength={200} defaultValue={c.title} />
+                  <TextInput name="title" required maxLength={200} {...seal("text", c.title)} />
                 </Field>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field label="Began">
@@ -96,10 +98,10 @@ export default async function ChapterPage({
                   </Field>
                 </div>
                 <Field label="Notes">
-                  <TextArea name="notes" rows={5} maxLength={100_000} defaultValue={c.notes ?? ""} />
+                  <TextArea name="notes" rows={5} maxLength={100_000} {...seal("text", c.notes)} />
                 </Field>
                 <SaveButton>Save chapter</SaveButton>
-              </form>
+              </SealedForm>
             </details>
 
             <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
@@ -124,16 +126,18 @@ export default async function ChapterPage({
           <div className="space-y-6">
             <div>
               <PageTitle>Jot something down</PageTitle>
-              <form action={addJotting.bind(null, c.id)} className="space-y-3">
+              <SealedForm action={addJotting.bind(null, c.id)} className="space-y-3">
                 <PaperArea
                   name="body"
+                  {...seal("raw")}
+                  maxLength={200_000}
                   rows={6}
                   required
                   aria-label="Your jotting"
                   placeholder="Anything at all. A thought, a moment, a line you want to remember."
                 />
                 <SaveButton>Keep it</SaveButton>
-              </form>
+              </SealedForm>
             </div>
 
             <div>
@@ -147,19 +151,19 @@ export default async function ChapterPage({
                   {jottings.map((j) => (
                     <li key={j.id} className="pixel-border-thin bg-cream p-3">
                       <div className="flex flex-wrap items-baseline justify-between gap-2">
-                        <span className="font-pixel text-base">{j.title || prettyDate(j.created_at)}</span>
+                        <Sealed value={j.title} fallback={prettyDate(j.created_at)} className="font-pixel text-base" />
                         {j.title && <span className="font-pixel text-base text-ink-soft">{prettyDate(j.created_at)}</span>}
                       </div>
-                      <p className="font-read whitespace-pre-line mt-2">{j.body}</p>
+                      <Sealed as="p" value={j.body} className="font-read whitespace-pre-line mt-2" />
                       <details className="mt-3">
                         <summary className="font-pixel text-base text-ink-soft hover:text-ink cursor-pointer">Edit</summary>
-                        <form action={updateJotting.bind(null, c.id, j.id)} className="space-y-3 mt-3">
+                        <SealedForm action={updateJotting.bind(null, c.id, j.id)} className="space-y-3 mt-3">
                           <Field label="Title (optional)">
-                            <TextInput name="title" maxLength={200} defaultValue={j.title ?? ""} />
+                            <TextInput name="title" maxLength={200} {...seal("text", j.title)} />
                           </Field>
-                          <TextArea name="body" rows={6} required aria-label="Jotting" defaultValue={j.body} />
+                          <TextArea name="body" rows={6} required maxLength={200_000} aria-label="Jotting" {...seal("raw", j.body)} />
                           <SaveButton>Save changes</SaveButton>
-                        </form>
+                        </SealedForm>
                         <form action={deleteJotting.bind(null, c.id, j.id)} className="mt-3 text-right">
                           <ConfirmSubmit message="Put this jotting away? It disappears from the book but stays in your backups.">
                             Put this away

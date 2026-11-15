@@ -5,6 +5,8 @@ import { DialogBox, PageHeader, Panel, buttonClass } from "@/components/ui";
 import { PET_COATS, getProfile } from "@/lib/profile";
 import { saveCharacter, saveCompanion, saveOptions, savePlayMode } from "./actions";
 import { CompanionForm } from "./CompanionForm";
+import { LockSettings } from "./LockSettings";
+import { getVault } from "@/lib/vault/server";
 
 const SAVED: Record<string, string> = {
   mode: "All set. The town will speak your way from now on.",
@@ -30,7 +32,7 @@ const radioCard =
   "pixel-border-thin bg-paper has-[:checked]:bg-butter block cursor-pointer p-4 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ink";
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ saved?: string }> }) {
-  const [profile, { saved }] = await Promise.all([getProfile(), searchParams]);
+  const [profile, { saved }, { vault }] = await Promise.all([getProfile(), searchParams, getVault()]);
   const savedMsg = saved ? SAVED[saved] : undefined;
 
   return (
@@ -41,6 +43,14 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <DialogBox speaker="Pip" showArrow={false}>
           <span role="status">{savedMsg}</span>
         </DialogBox>
+      )}
+
+      {vault && (
+        <div id="lock" className="scroll-mt-20">
+          <Panel title="🔐 Your lock" tone="lavender">
+            <LockSettings vault={vault} />
+          </Panel>
+        </div>
       )}
 
       <Panel title="Play mode" tone="paper">

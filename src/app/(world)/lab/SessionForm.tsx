@@ -1,4 +1,5 @@
 import { SaveButton } from "@/components/SaveButton";
+import { SealedForm, seal } from "@/components/vault/SealedForm";
 import { Field, Select, TextArea, TextInput } from "@/components/ui";
 import type { Session } from "@/lib/types";
 import type { LabWords } from "./wording";
@@ -26,7 +27,7 @@ export function SessionForm({
   words: LabWords;
 }) {
   return (
-    <form action={action} className="space-y-5">
+    <SealedForm action={action} className="space-y-5">
       <div className={`grid gap-4 ${words.showFormat ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
         <Field label="Date">
           <TextInput type="date" name="date" required defaultValue={session?.date ?? defaultDate} />
@@ -49,10 +50,10 @@ export function SessionForm({
       </div>
 
       <Field label={words.before}>
-        <TextArea name="prep_notes" rows={5} defaultValue={session?.prep_notes ?? ""} />
+        <TextArea name="prep_notes" rows={5} maxLength={100_000} {...seal("text", session?.prep_notes)} />
       </Field>
       <Field label={words.after}>
-        <TextArea name="takeaways" rows={6} defaultValue={session?.takeaways ?? ""} />
+        <TextArea name="takeaways" rows={6} maxLength={100_000} {...seal("text", session?.takeaways)} />
       </Field>
 
       <div className="grid sm:grid-cols-2 gap-4">
@@ -77,6 +78,6 @@ export function SessionForm({
       </div>
 
       <SaveButton>{submitLabel}</SaveButton>
-    </form>
+    </SealedForm>
   );
 }
