@@ -205,6 +205,9 @@ function LockSetup({ userId }: { userId: string }) {
     URL.revokeObjectURL(url);
   }
 
+  // Lock saved; the page is refreshing to pick it up.
+  if (step === "recovery" && !made.current) return <FarmOverlay label="Opening…" />;
+
   return (
     <Screen>
       {busy && <FarmOverlay label={busy} />}
@@ -496,43 +499,54 @@ function SealExisting({ vaultId }: { vaultId: string }) {
 
   useEffect(() => {
     let live = true;
-    (async () => {
-      const supabase = createClient();
-      for (const table of SEALED_TABLES) {
-        const cols = sealedColumnsOf(table);
-        const arrays = sealedArraysOf(table);
-        const select = ["id", "updated_at", ...cols, ...arrays].join(",");
-        const patches: SealPatch[] = [];
-        for (let from = 0; ; from += PAGE) {
-          const { data, error } = await supabase.from(table).select(select).order("id").range(from, from + PAGE - 1);
-          if (error) throw error;
-          const rows = (data ?? []) as unknown as Record<string, unknown>[];
-          for (const row of rows) {
-            const values: SealPatch["values"] = {};
-            for (const c of cols) {
-              const v = row[c];
-              if (typeof v === "string" && v !== "" && !isSealed(v)) values[c] = await sealValue(v);
-            }
-            for (const c of arrays) {
-              const list = (row[c] ?? []) as string[];
-              if (list.some((x) => !isSealed(x))) {
-                values[c] = await Promise.all(list.map((x) => (isSealed(x) ? x : sealValue(x))));
-              }
-            }
-            if (Object.keys(values).length > 0) {
-              patches.push({ id: String(row.id), updated_at: String(row.updated_at), values });
+    const supabase = createClient();
+
+    // Encrypt one table's leftover plaintext. Returns false if this run was cancelled.
+    async function sealTable(table: string) {
+      const cols = sealedColumnsOf(table);
+      const arrays = sealedArraysOf(table);
+      const select = ["id", "updated_at", ...cols, ...arrays].join(",");
+      const patches: SealPatch[] = [];
+      for (let from = 0; ; from += PAGE) {
+        const { data, error } = await supabase.from(table).select(select).order("id").range(from, from + PAGE - 1);
+        if (error) throw error;
+        const rows = (data ?? []) as unknown as Record<string, unknown>[];
+        for (const row of rows) {
+          const values: SealPatch["values"] = {};
+          for (const c of cols) {
+            const v = row[c];
+            if (typeof v === "string" && v !== "" && !isSealed(v)) values[c] = await sealValue(v);
+          }
+          for (const c of arrays) {
+            const list = (row[c] ?? []) as string[];
+            if (list.some((x) => !isSealed(x))) {
+              values[c] = await Promise.all(list.map((x) => (isSealed(x) ? x : sealValue(x))));
             }
           }
-          if (rows.length < PAGE) break;
+          if (Object.keys(values).length > 0) {
+            patches.push({ id: String(row.id), updated_at: String(row.updated_at), values });
+          }
         }
-        for (let i = 0; i < patches.length; i += BATCH) {
-          await sealRows(table, patches.slice(i, i + BATCH));
-          if (live) setDone((d) => d + Math.min(BATCH, patches.length - i));
-        }
+        if (rows.length < PAGE) break;
       }
-      const { remaining } = await finishSealing(vaultId);
-      if (remaining > 0) throw new Error(`${remaining} values still unsealed`);
-      if (live) router.refresh();
+      for (let i = 0; i < patches.length; i += BATCH) {
+        if (!live) return false;
+        await sealRows(table, patches.slice(i, i + BATCH));
+        if (live) setDone((d) => d + Math.min(BATCH, patches.length - i));
+      }
+      return live;
+    }
+
+    (async () => {
+      // A row changed mid-run (another tab) is skipped by the server and caught by the next pass.
+      for (let pass = 0; pass < 3; pass++) {
+        const ok = await Promise.all(SEALED_TABLES.map(sealTable));
+        if (!live || ok.includes(false)) return;
+        const { remaining } = await finishSealing(vaultId);
+        if (!live) return;
+        if (remaining === 0) return router.refresh();
+      }
+      throw new Error("Some values are still unsealed");
     })().catch(() => live && setError(true));
     return () => {
       live = false;

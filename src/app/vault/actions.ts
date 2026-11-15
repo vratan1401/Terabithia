@@ -111,14 +111,14 @@ export async function sealRows(table: string, rows: SealPatch[]) {
   const cols = sealedColumnsOf(table);
   const arrays = sealedArraysOf(table);
 
-  for (const row of rows) {
+  const patches = rows.map((row) => {
     if (typeof row.id !== "string" || typeof row.updated_at !== "string") throw new Error("Bad row");
     const was = Date.parse(row.updated_at);
     if (!Number.isFinite(was)) throw new Error("Bad row");
     // The trigger keeps updated_at only when it *changes*, so nudge it by 1 ms:
     // "last touched" stays the same to the eye instead of jumping to today.
     const patch: Record<string, unknown> = { updated_at: new Date(was + 1).toISOString() };
-    for (const [col, v] of Object.entries(row.values)) {
+    for (const [col, v] of Object.entries(row.values ?? {})) {
       if (cols.includes(col)) {
         if (Array.isArray(v) || !isStorable(v)) throw new Error(`Not sealed: ${table}.${col}`);
       } else if (arrays.includes(col)) {
@@ -128,15 +128,22 @@ export async function sealRows(table: string, rows: SealPatch[]) {
       }
       patch[col] = v;
     }
-    const { error } = await supabase.from(table).update(patch).eq("id", row.id);
-    if (error) throw error;
-  }
+    return { row, patch };
+  });
+
+  // Only if the row hasn't changed since the browser read it: never overwrite newer writing
+  // (another tab, a second run). A skipped row is still plaintext, so the next run picks it up.
+  await Promise.all(
+    patches.map(async ({ row, patch }) => {
+      const { error } = await supabase.from(table).update(patch).eq("id", row.id).eq("updated_at", row.updated_at);
+      if (error) throw error;
+    }),
+  );
 }
 
 /** How many stored values in this table are still plaintext (prefix check only, nothing is read for meaning). */
 async function plaintextCount(supabase: Awaited<ReturnType<typeof requireUser>>["supabase"], table: string) {
-  let n = 0;
-  for (const col of sealedColumnsOf(table)) {
+  const counts = sealedColumnsOf(table).map(async (col) => {
     const { count, error } = await supabase
       .from(table)
       .select("id", { count: "exact", head: true })
@@ -144,23 +151,21 @@ async function plaintextCount(supabase: Awaited<ReturnType<typeof requireUser>>[
       .neq(col, "")
       .not(col, "like", "tb1:%");
     if (error) throw error;
-    n += count ?? 0;
-  }
-  for (const col of sealedArraysOf(table)) {
+    return count ?? 0;
+  });
+  const arrays = sealedArraysOf(table).map(async (col) => {
     const { data, error } = await supabase.from(table).select(col).neq(col, "{}");
     if (error) throw error;
-    for (const r of (data ?? []) as unknown as Record<string, string[]>[]) {
-      if (!(r[col] ?? []).every((x) => isSealed(x))) n++;
-    }
-  }
-  return n;
+    return ((data ?? []) as unknown as Record<string, string[]>[]).filter((r) => !(r[col] ?? []).every((x) => isSealed(x)))
+      .length;
+  });
+  return (await Promise.all([...counts, ...arrays])).reduce((a, b) => a + b, 0);
 }
 
 /** Mark the vault as fully sealed, but only if nothing plaintext is left. */
 export async function finishSealing(vaultId: string): Promise<{ remaining: number }> {
   const { supabase } = await requireUser();
-  let remaining = 0;
-  for (const t of SEALED_TABLES) remaining += await plaintextCount(supabase, t);
+  const remaining = (await Promise.all(SEALED_TABLES.map((t) => plaintextCount(supabase, t)))).reduce((a, b) => a + b, 0);
   if (remaining > 0) return { remaining };
   const { error } = await supabase
     .from("vaults")

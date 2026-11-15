@@ -1,5 +1,6 @@
 import { SaveButton } from "@/components/SaveButton";
-import { SealedForm, seal } from "@/components/vault/SealedForm";
+import { SealedForm } from "@/components/vault/SealedForm";
+import { seal } from "@/components/vault/seal";
 import { Field, Select, TextArea, TextInput } from "@/components/ui";
 import { prettyDate } from "@/lib/dates";
 import type { Homework, Session } from "@/lib/types";

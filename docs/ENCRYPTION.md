@@ -105,11 +105,12 @@ Runs in the browser right after the first unlock, for every row **including soft
 1. Fetch rows of each table in the registry (browser client, RLS).
 2. For each row with any non-empty, unprefixed encrypted column: encrypt those values.
 3. Send batches (≤50 rows) to the `sealRows` server action, which checks table/column against the registry and
-   that every value is `tb1:`, then updates by id. The original `updated_at` + 1 ms is written
+   that every value is `tb1:`, then updates by id **only if `updated_at` still matches what was read** (so it never
+   overwrites newer writing from another tab or a second run; a skipped row is caught by the next pass). The original `updated_at` + 1 ms is written
    (migration 0005 makes the trigger keep an explicitly changed `updated_at`), so "last touched" dates don't visibly change.
 4. `finishSealing` re-counts unprefixed values server-side (prefix check only, no reading) and sets `sealed_at`.
 
-Idempotent and resumable: an interrupted run just picks up the remaining plaintext next time.
+Idempotent and resumable: up to 3 passes per run, and an interrupted run just picks up the remaining plaintext next time.
 
 **Residue we can't erase:** copies of old plaintext may stay in Supabase's own internal backups/WAL for a while, and in
 old backup emails already sent. New writing never leaves the browser unencrypted.
@@ -146,7 +147,7 @@ Phases 1–5 ship together (a half-encrypted app is worse than either). 6–7 fo
 
 - Unit: round-trip, wrong key fails, tampered value fails, legacy passthrough, recovery-key normalising, phrase + recovery unwrap, tag normalising.
 - Database check: count of unprefixed non-empty values in every encrypted column = 0 after migration (prefix-only query).
-- End-to-end with a throwaway test account: set up → write in every place → reload → unlock → recovery-key path → change phrase → download everything opens readable.
+- End-to-end with a throwaway test account (done 2026-11-16, local dev against the real project, account deleted after): set up → write in every place → reload → unlock → recovery-key path → change phrase → download everything opens readable.
 - `npx tsc --noEmit && npm run lint && npm run build`, Chrome + Safari.
 
 ## 11. Rollout

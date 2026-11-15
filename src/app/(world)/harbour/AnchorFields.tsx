@@ -1,5 +1,5 @@
 import { Field, Select, TextArea, TextInput } from "@/components/ui";
-import { seal } from "@/components/vault/SealedForm";
+import { seal } from "@/components/vault/seal";
 import type { Anchor } from "@/lib/types";
 
 export const CADENCE_LABEL: Record<Anchor["cadence"], string> = {

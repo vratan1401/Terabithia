@@ -1,5 +1,6 @@
 import { SaveButton } from "@/components/SaveButton";
-import { SealedForm, seal } from "@/components/vault/SealedForm";
+import { SealedForm } from "@/components/vault/SealedForm";
+import { seal } from "@/components/vault/seal";
 import { Field, PaperArea, Select, TextInput } from "@/components/ui";
 import type { Entry, EntryType, GuideMode } from "@/lib/types";
 

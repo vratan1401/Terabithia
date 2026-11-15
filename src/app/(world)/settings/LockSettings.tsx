@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FarmOverlay } from "@/components/SaveButton";
 import { Field, PixelButton, TextInput, buttonClass } from "@/components/ui";
@@ -12,8 +12,12 @@ import { updateVaultPhrase, updateVaultRecovery } from "@/app/vault/actions";
 type Mode = null | "phrase" | "recovery";
 
 /** Settings → Your lock: change the phrase, get a new recovery key, lock now. */
-export function LockSettings({ vault }: { vault: GateVault }) {
+export function LockSettings({ vault: fromServer }: { vault: GateVault }) {
   const router = useRouter();
+  // Our own copy, updated the moment a change is saved, so a second change right after
+  // doesn't use the old wrapping while the page is still refreshing.
+  const [vault, setVault] = useState(fromServer);
+  useEffect(() => setVault(fromServer), [fromServer]);
   const [mode, setMode] = useState<Mode>(null);
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
@@ -46,7 +50,9 @@ export function LockSettings({ vault }: { vault: GateVault }) {
     try {
       const { dk } = await unlockWithPhrase(vault, current);
       try {
-        await updateVaultPhrase(vault.id, await rewrapWithPhrase(vault, dk, next));
+        const patch = await rewrapWithPhrase(vault, dk, next);
+        await updateVaultPhrase(vault.id, patch);
+        setVault((v) => ({ ...v, ...patch }));
       } finally {
         dk.fill(0);
       }
@@ -90,6 +96,7 @@ export function LockSettings({ vault }: { vault: GateVault }) {
     setBusy("Saving…");
     try {
       await updateVaultRecovery(vault.id, p.patch);
+      setVault((v) => ({ ...v, ...p.patch }));
       reset(null);
       setDone("Your new recovery key is set. The old one no longer works.");
       router.refresh();
