@@ -28,7 +28,7 @@ export function SessionForm({
   words: LabWords;
 }) {
   return (
-    <SealedForm action={action} className="space-y-5">
+    <SealedForm action={action} draft={session ? `session:${session.id}` : "session:new"} className="space-y-5">
       <div className={`grid gap-4 ${words.showFormat ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
         <Field label="Date">
           <TextInput type="date" name="date" required defaultValue={session?.date ?? defaultDate} />

@@ -86,7 +86,7 @@ export default async function ChapterPage({
 
             <details className="pixel-border-thin bg-cream p-3">
               <summary className="font-pixel text-base cursor-pointer">✏️ Edit this chapter</summary>
-              <SealedForm action={updateChapter.bind(null, c.id)} className="space-y-4 mt-4">
+              <SealedForm action={updateChapter.bind(null, c.id)} draft={`chapter:${c.id}`} className="space-y-4 mt-4">
                 <Field label="Title">
                   <TextInput name="title" required maxLength={200} {...seal("text", c.title)} />
                 </Field>
@@ -127,7 +127,7 @@ export default async function ChapterPage({
           <div className="space-y-6">
             <div>
               <PageTitle>Jot something down</PageTitle>
-              <SealedForm action={addJotting.bind(null, c.id)} className="space-y-3">
+              <SealedForm action={addJotting.bind(null, c.id)} draft={`jotting:new:${c.id}`} className="space-y-3">
                 <PaperArea
                   name="body"
                   {...seal("raw")}
@@ -158,7 +158,7 @@ export default async function ChapterPage({
                       <Sealed as="p" value={j.body} className="font-read whitespace-pre-line mt-2" />
                       <details className="mt-3">
                         <summary className="font-pixel text-base text-ink-soft hover:text-ink cursor-pointer">Edit</summary>
-                        <SealedForm action={updateJotting.bind(null, c.id, j.id)} className="space-y-3 mt-3">
+                        <SealedForm action={updateJotting.bind(null, c.id, j.id)} draft={`jotting:${j.id}`} className="space-y-3 mt-3">
                           <Field label="Title (optional)">
                             <TextInput name="title" maxLength={200} {...seal("text", j.title)} />
                           </Field>

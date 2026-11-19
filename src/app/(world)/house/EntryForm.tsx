@@ -33,7 +33,7 @@ export function EntryForm({
 }) {
   const labels = typeLabels(guideMode);
   return (
-    <SealedForm action={action} className="space-y-5">
+    <SealedForm action={action} draft={entry ? `entry:${entry.id}` : "entry:new"} className="space-y-5">
       <div className="grid sm:grid-cols-[180px_1fr] gap-5">
         <Field label="Kind">
           <Select name="type" defaultValue={entry?.type ?? defaultType}>

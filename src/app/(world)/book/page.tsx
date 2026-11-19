@@ -79,7 +79,7 @@ export default async function BookPage() {
         right={
           <>
             <PageTitle>Start a new chapter</PageTitle>
-            <SealedForm action={createChapter} className="space-y-4">
+            <SealedForm action={createChapter} draft="chapter:new" className="space-y-4">
               <Field label="What would you call it?">
                 <TextInput name="title" required maxLength={200} {...seal("text")} placeholder="e.g. The autumn I started again" />
               </Field>

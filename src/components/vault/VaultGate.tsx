@@ -17,6 +17,7 @@ import {
   type VaultRecord,
 } from "@/lib/vault/crypto";
 import { SEALED_TABLES, isSealed, sealedArraysOf, sealedColumnsOf } from "@/lib/vault/fields";
+import { clearAllDrafts } from "@/lib/vault/drafts";
 import { forgetDevice, rememberOnDevice, rememberedKey, sealValue, setUnlocked, useUnlocked } from "@/lib/vault/store";
 import { createVaultRow, finishSealing, sealRows, startOver, updateVaultPhrase, type SealPatch } from "@/app/vault/actions";
 
@@ -377,6 +378,7 @@ function LockUnlock({ userId, vault }: { userId: string; vault: GateVault }) {
     try {
       await startOver(confirm);
       await forgetDevice();
+      clearAllDrafts(userId); // made with the old lock: unreadable now
       router.refresh();
     } catch (err) {
       setMsg(err instanceof Error ? err.message : "Couldn't start over.");

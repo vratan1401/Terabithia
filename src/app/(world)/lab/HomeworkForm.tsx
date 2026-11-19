@@ -24,7 +24,11 @@ export function HomeworkForm({
   words: LabWords;
 }) {
   return (
-    <SealedForm action={action} className="space-y-4">
+    <SealedForm
+      action={action}
+      draft={homework ? `homework:${homework.id}` : `homework:new:${fixedSessionId ?? "lab"}`}
+      className="space-y-4"
+    >
       <Field label={words.hwQuestion}>
         <TextInput name="title" required maxLength={200} {...seal("text", homework?.title)} placeholder="Write a letter to…" />
       </Field>

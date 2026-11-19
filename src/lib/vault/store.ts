@@ -38,6 +38,11 @@ export function lockTab() {
   emit();
 }
 
+/** Whose key this tab holds (null while locked). */
+export function unlockedUserId(): string | null {
+  return state?.userId ?? null;
+}
+
 function key(): CryptoKey {
   if (!state) throw new Error("Locked");
   return state.key;

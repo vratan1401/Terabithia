@@ -99,6 +99,19 @@ Safety rules (losing the vault row = losing everything):
   - "start writing" for homework → the browser says whether the title looks like a letter; the title ciphertext is copied as-is;
   - Download everything → built in the browser (decrypt → Markdown + JSON → zip). `/api/export` is removed.
 
+### Drafts (unsaved writing)
+
+`<SealedForm draft="…">` keeps unsaved changes as a draft in this browser (`src/lib/vault/drafts.ts`):
+- `localStorage` key `tb-draft:v1:<userId>:<form id>`, value `{at, base, data}` where `data` is the whole form's
+  fields as one `tb1:` value (encrypted with the content key; never stored readable). Ids: `entry:new`, `entry:<id>`,
+  `session:…`, `homework:…`, `chapter:…`, `jotting:…`.
+- Written ~0.5 s after typing stops and straight away when the tab is hidden/closed; removed when the form is back to
+  its saved state, when the save goes out (re-written if it fails), on "Discard draft", after 30 days, and on "Start over".
+  Logging out keeps drafts (they're encrypted; the next unlock brings them back).
+- Restored automatically when the form opens (after unlock), with a note and "Discard draft". `base` is a hash of the
+  saved version the draft started from; if it differs, the note says the page changed elsewhere.
+- Closing a tab with unsaved changes triggers the browser's "Leave site?" prompt.
+
 ## 6. One-time migration of existing plaintext
 
 Runs in the browser right after the first unlock, for every row **including soft-deleted ones**:
