@@ -1,7 +1,8 @@
 // Shared contract between the map/art work and the game engine.
 // Maps are plain data; the engine knows nothing about specific scenes.
 
-export type SceneId = "town" | "house" | "backyard" | "lab" | "archive";
+/** Every scene's id: the keys of SCENES in maps/index.ts (add a scene there and it's a SceneId). */
+export type SceneId = keyof typeof import("./maps").SCENES;
 export type Dir = "up" | "down" | "left" | "right";
 
 /** A tile reference: index into a tileset sheet (row-major), or -1 for empty. */

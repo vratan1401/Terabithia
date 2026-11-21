@@ -1,8 +1,10 @@
 // Pip's welcome walk: the words. Plain data so the copy is easy to tweak.
 // The runner lives in welcomeRunner.ts; it shows these as dialogs and glides the camera to each stop.
 
+import { townName, type PlaceId } from "@/lib/places";
+
 /** Camera focus (tile coords) for each town stop. Matches the buildings in maps/town.ts. */
-type Stop = { id: string; name: string; x: number; y: number; lines: (selfGuided: boolean) => string[] };
+type Stop = { id: PlaceId; name: string; x: number; y: number; lines: (selfGuided: boolean) => string[] };
 
 export const WELCOME = {
   hello: [
@@ -53,7 +55,7 @@ export const WELCOME = {
   stops: [
     {
       id: "house",
-      name: "My House",
+      name: townName("house"),
       x: 8,
       y: 9,
       lines: () => [
@@ -63,7 +65,7 @@ export const WELCOME = {
     },
     {
       id: "lab",
-      name: "The Lab",
+      name: townName("lab"),
       x: 34,
       y: 9,
       lines: (self) =>
@@ -79,7 +81,7 @@ export const WELCOME = {
     },
     {
       id: "harbour",
-      name: "The Harbour",
+      name: townName("harbour"),
       x: 33,
       y: 29,
       lines: () => [
@@ -89,7 +91,7 @@ export const WELCOME = {
     },
     {
       id: "archive",
-      name: "Archive",
+      name: townName("archive"),
       x: 8,
       y: 24,
       lines: () => [

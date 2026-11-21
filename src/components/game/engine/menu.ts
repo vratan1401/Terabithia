@@ -1,4 +1,6 @@
-// Start-menu entries, shared by the game and the plain-mode home.
+// Start-menu entries, shared by the game and the plain-mode home. Places come from src/lib/places.ts.
+
+import { PLACES, placeWords } from "@/lib/places";
 
 export type MenuEntry = {
   id: string;
@@ -10,13 +12,7 @@ export type MenuEntry = {
 
 export function menuEntries(selfGuided: boolean, night = false): MenuEntry[] {
   return [
-    { id: "house", emoji: "🏠", label: "My House", href: "/house" },
-    selfGuided
-      ? { id: "lab", emoji: "🪞", label: "Reflections", href: "/lab" }
-      : { id: "lab", emoji: "🔬", label: "Lab", href: "/lab" },
-    { id: "harbour", emoji: "⚓", label: "Harbour", href: "/harbour" },
-    { id: "archive", emoji: "💾", label: "Archive", href: "/archive" },
-    { id: "book", emoji: "📖", label: "Book", href: "/book" },
+    ...PLACES.map((p) => ({ id: p.id, ...placeWords(p, "menu", selfGuided), href: p.href })),
     { id: "companion", emoji: "🐾", label: "Companion", href: "/settings#companion" },
     { id: "options", emoji: "⚙️", label: "Options", href: "/settings" },
     night

@@ -1,16 +1,10 @@
 import Link from "next/link";
 import { ConfirmSubmit } from "./ConfirmSubmit";
+import { PLACES, placeWords } from "@/lib/places";
 import { ThemeToggle } from "./ThemeToggle";
 
-/** The app pages. The world itself lives at "/" and has no TopBar. */
-const PLACES = (selfGuided: boolean) => [
-  { href: "/house", emoji: "🏠", label: "My House" },
-  // Same name as the Start menu: without a therapist, the Lab is "Reflections".
-  selfGuided ? { href: "/lab", emoji: "🪞", label: "Reflections" } : { href: "/lab", emoji: "🔬", label: "The Lab" },
-  { href: "/harbour", emoji: "⚓", label: "Harbour" },
-  { href: "/archive", emoji: "💾", label: "Archive" },
-  { href: "/book", emoji: "📖", label: "Book" },
-];
+/** The app pages (src/lib/places.ts). The world itself lives at "/" and has no TopBar. */
+const barPlaces = (selfGuided: boolean) => PLACES.map((p) => ({ href: p.href, ...placeWords(p, "bar", selfGuided) }));
 
 const linkCls = "font-pixel text-base px-1 sm:px-3 lg:px-2 py-1.5 hover:bg-butter shrink-0";
 /** Words beside the emoji: hidden below laptop width (the emoji + aria-label carry it). */
@@ -31,7 +25,7 @@ export function TopBar({ selfGuided }: { selfGuided: boolean }) {
           <span className="hidden sm:inline">Back to the world</span>
           <span className="hidden min-[360px]:inline sm:hidden">World</span>
         </Link>
-        {PLACES(selfGuided).map((p) => (
+        {barPlaces(selfGuided).map((p) => (
           <Link key={p.href} href={p.href} className={linkCls} aria-label={p.label} title={p.label}>
             <span aria-hidden className="lg:mr-1">
               {p.emoji}

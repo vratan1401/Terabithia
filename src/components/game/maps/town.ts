@@ -8,6 +8,7 @@
 import { DIRT, STONE, T, WATER, BED_BLUE, BED_RED, BED_WHITE } from "../tiles";
 import type { SceneMap } from "../types";
 import { Builder, building, rng } from "./builder";
+import { townName } from "@/lib/places";
 import { FRONT_DOOR, TOWN_DOOR } from "./links";
 
 const W = 46;
@@ -79,10 +80,10 @@ function build(): SceneMap {
     doorAt: 1, door: T.door, windows: [3, 4], window: T.window,
   });
   b.labels.push(
-    { x: house.x + 3, y: house.y - 1, text: "My House" },
-    { x: lab.x + 4, y: lab.y - 1, text: "The Lab" },
-    { x: archive.x + 3, y: archive.y - 1, text: "Archive" },
-    { x: harbour.x + 2, y: harbour.y - 1, text: "The Harbour" },
+    { x: house.x + 3, y: house.y - 1, text: townName("house") },
+    { x: lab.x + 4, y: lab.y - 1, text: townName("lab") },
+    { x: archive.x + 3, y: archive.y - 1, text: townName("archive") },
+    { x: harbour.x + 2, y: harbour.y - 1, text: townName("harbour") },
   );
   for (const bl of [house, lab, archive, harbour]) {
     for (const w of bl.windows) b.lights.push({ x: w.x, y: w.y, radius: 1.5 });
