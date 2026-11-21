@@ -1,4 +1,4 @@
-// Lab copy for both guide modes. In self-guided mode the app never mentions a
+// Lab copy for both guide modes (see ./index.ts). In self-guided mode the app never mentions a
 // therapist or implies one is missing: sessions are optional "reflection
 // check-ins", homework is "practice", bring-up is "things to think about".
 // Same tables either way; only the words change.

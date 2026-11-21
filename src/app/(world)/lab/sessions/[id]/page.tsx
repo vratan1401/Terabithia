@@ -18,7 +18,7 @@ import {
 import { HomeworkForm } from "../../HomeworkForm";
 import { HomeworkList } from "../../HomeworkList";
 import { SessionForm } from "../../SessionForm";
-import { labWords } from "../../wording";
+import { labWords } from "@/lib/wording";
 
 export default async function SessionPage({
   params,

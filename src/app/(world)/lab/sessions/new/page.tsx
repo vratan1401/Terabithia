@@ -4,7 +4,7 @@ import { todayIST } from "@/lib/dates";
 import { getProfile } from "@/lib/profile";
 import { createSession } from "../../actions";
 import { SessionForm } from "../../SessionForm";
-import { labWords } from "../../wording";
+import { labWords } from "@/lib/wording";
 
 export default async function NewSessionPage() {
   const w = labWords((await getProfile()).guide_mode);

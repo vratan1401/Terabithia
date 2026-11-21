@@ -8,7 +8,7 @@ import { getProfile } from "@/lib/profile";
 import type { Homework, Session } from "@/lib/types";
 import { deleteHomework, updateHomework } from "../../actions";
 import { HomeworkForm } from "../../HomeworkForm";
-import { labWords } from "../../wording";
+import { labWords } from "@/lib/wording";
 
 export default async function HomeworkPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

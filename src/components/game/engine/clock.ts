@@ -20,14 +20,6 @@ export function greetingFor(hour: number): string {
   return "The stars are out. Nice of you to stop by.";
 }
 
-export type Counts = { anchors: number; homework: number };
-
-export function countsLine({ anchors, homework }: Counts, selfGuided: boolean): string {
-  return `${anchors} ${anchors === 1 ? "anchor" : "anchors"} at the harbour · ${homework} ${
-    selfGuided ? "practice" : "homework"
-  } open.`;
-}
-
 /** Outdoor tint for the hour, or null for plain daylight. `lamps` = street lamps are glowing. */
 export function tintFor(hour: number): { rgb: [number, number, number]; alpha: number; lamps: boolean } | null {
   if (hour >= 5 && hour < 6.5) return { rgb: [255, 170, 140], alpha: 0.12, lamps: false }; // dawn

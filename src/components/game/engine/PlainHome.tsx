@@ -7,7 +7,8 @@ import { ArrowNav } from "@/components/ArrowNav";
 import { DialogBox, PixelButton, buttonClass } from "@/components/ui";
 import { finishWelcomeForm } from "@/app/(game)/actions";
 import { RETURN_AFTER_DAYS } from "@/lib/dates";
-import { countsLine, greetingFor, istHour, type Counts } from "./clock";
+import { countsLine, type Counts } from "@/lib/wording";
+import { greetingFor, istHour } from "./clock";
 import { menuEntries } from "./menu";
 import { welcomeBackLines } from "./welcome";
 

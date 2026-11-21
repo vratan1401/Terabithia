@@ -1,7 +1,8 @@
 // Pins the current copy and menu so moving it around can't change a word.
 
 import { describe, expect, it } from "vitest";
-import { countsLine, greetingFor, istHour, tintFor } from "./clock";
+import { countsLine } from "@/lib/wording";
+import { greetingFor, istHour, tintFor } from "./clock";
 import { menuEntries } from "./menu";
 import { WELCOME, welcomeBackLines } from "./welcome";
 

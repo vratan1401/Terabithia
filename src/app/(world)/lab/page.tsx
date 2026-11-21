@@ -12,7 +12,7 @@ import type { BringUp, Homework, Session } from "@/lib/types";
 import { addBringUp, createHomework, deleteBringUp, resolveBringUp } from "./actions";
 import { HomeworkForm } from "./HomeworkForm";
 import { HomeworkList } from "./HomeworkList";
-import { labWords } from "./wording";
+import { labWords } from "@/lib/wording";
 
 const FORMAT_LABEL = { in_person: "in person", online: "online" } as const;
 

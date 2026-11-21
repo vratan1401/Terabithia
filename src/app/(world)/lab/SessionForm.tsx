@@ -3,7 +3,7 @@ import { SealedForm } from "@/components/vault/SealedForm";
 import { seal } from "@/components/vault/seal";
 import { Field, Select, TextArea, TextInput } from "@/components/ui";
 import type { Session } from "@/lib/types";
-import type { LabWords } from "./wording";
+import type { LabWords } from "@/lib/wording";
 
 const MOODS = [
   { v: "", l: "–" },

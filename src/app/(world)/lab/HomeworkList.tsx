@@ -6,7 +6,7 @@ import { StartWriting } from "./StartWriting";
 import { prettyDate } from "@/lib/dates";
 import type { Homework, HomeworkStatus } from "@/lib/types";
 import { setHomeworkStatus } from "./actions";
-import type { LabWords } from "./wording";
+import type { LabWords } from "@/lib/wording";
 
 export const STATUS_LABEL: Record<HomeworkStatus, string> = {
   todo: "To do",

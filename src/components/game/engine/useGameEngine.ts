@@ -8,7 +8,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Gender } from "@/components/town/art";
 import { isNight, setNight } from "@/lib/theme";
 import type { Dir, SceneId } from "../types";
-import type { Counts } from "./clock";
+import type { Counts } from "@/lib/wording";
 import { REDUCED_GAP_MS, STEP_MS } from "./constants";
 import { director, nextKey, type Banner } from "./director";
 import { renderer } from "./draw";

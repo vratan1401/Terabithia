@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { prettyDate } from "@/lib/dates";
 import { getProfile } from "@/lib/profile";
 import type { Entry, EntryType } from "@/lib/types";
-import { typeLabels } from "./EntryForm";
+import { typeLabels } from "@/lib/wording";
 import { EntryList, type ListEntry } from "./EntryList";
 
 const FILTER_KEYS: (EntryType | "all")[] = ["all", "journal", "letter", "reflection", "homework"];

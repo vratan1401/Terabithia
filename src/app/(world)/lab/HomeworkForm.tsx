@@ -5,7 +5,7 @@ import { Field, Select, TextArea, TextInput } from "@/components/ui";
 import { prettyDate } from "@/lib/dates";
 import type { Homework, Session } from "@/lib/types";
 import { STATUS_LABEL } from "./HomeworkList";
-import type { LabWords } from "./wording";
+import type { LabWords } from "@/lib/wording";
 
 /** Create/edit homework. Pass `fixedSessionId` to pin it to one session. */
 export function HomeworkForm({

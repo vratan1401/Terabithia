@@ -2,7 +2,8 @@
 // or the controls hint (first time on this device) and Pip's hello (once per tab).
 
 import { RETURN_AFTER_DAYS } from "@/lib/dates";
-import { countsLine, greetingFor, istHour, type Counts } from "./clock";
+import { countsLine, type Counts } from "@/lib/wording";
+import { greetingFor, istHour } from "./clock";
 import type { Director } from "./director";
 import type { DialogSpec } from "./GameDialog";
 import type { Lifetime } from "./lifetime";

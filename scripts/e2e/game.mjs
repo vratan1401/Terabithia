@@ -180,7 +180,7 @@ try {
   await g.page.keyboard.press("Enter");
   const ask = await g.talk(["Yes"], 600);
   note("journal dialog", ask);
-  await g.page.waitForURL(/\/house$/, { timeout: 15000 });
+  await g.page.waitForURL(/\/house$/, { timeout: 45000 }); // first visit compiles the route in dev
   check(results, "Yes on the journal opens /house", true);
   const standing = await (async () => { const p = JSON.parse(await g.page.evaluate(() => sessionStorage.getItem("terabithia.world.pos"))); return p; })();
   await g.page.getByRole("link", { name: /Back to the world|World/ }).first().click();

@@ -9,7 +9,8 @@ import { getProfile } from "@/lib/profile";
 import type { Entry, Homework } from "@/lib/types";
 import { deleteEntry, updateEntry } from "../actions";
 import { STATUS_LABEL } from "../../lab/HomeworkList";
-import { EntryForm, typeLabels } from "../EntryForm";
+import { typeLabels } from "@/lib/wording";
+import { EntryForm } from "../EntryForm";
 
 export default async function EntryPage({
   params,

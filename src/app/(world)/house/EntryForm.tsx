@@ -3,19 +3,7 @@ import { SealedForm } from "@/components/vault/SealedForm";
 import { seal } from "@/components/vault/seal";
 import { Field, PaperArea, Select, TextInput } from "@/components/ui";
 import type { Entry, EntryType, GuideMode } from "@/lib/types";
-
-export const TYPE_LABELS: Record<EntryType, string> = {
-  journal: "📓 Journal",
-  letter: "✉️ Letter",
-  reflection: "🪞 Reflection",
-  homework: "📝 Homework",
-  capsule: "⏳ Time capsule",
-};
-
-/** Entry kind labels for the user's guide mode (self-guided says "Practice"). */
-export function typeLabels(mode: GuideMode): Record<EntryType, string> {
-  return mode === "self" ? { ...TYPE_LABELS, homework: "🌱 Practice" } : TYPE_LABELS;
-}
+import { typeLabels } from "@/lib/wording";
 
 /** Shared create/edit form for entries. Title, recipient, writing and tags are encrypted in the browser. */
 export function EntryForm({
