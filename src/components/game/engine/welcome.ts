@@ -1,5 +1,5 @@
 // Pip's welcome walk: the words. Plain data so the copy is easy to tweak.
-// The runner lives in Game.tsx; it shows these as dialogs and glides the camera to each stop.
+// The runner lives in welcomeRunner.ts; it shows these as dialogs and glides the camera to each stop.
 
 /** Camera focus (tile coords) for each town stop. Matches the buildings in maps/town.ts. */
 type Stop = { id: string; name: string; x: number; y: number; lines: (selfGuided: boolean) => string[] };

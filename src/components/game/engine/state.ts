@@ -1,5 +1,6 @@
 // The world's live state, shared by the engine modules. One mutable object, owned by useGameEngine.
 
+import type { Coat, Gender, Species } from "@/components/town/art";
 import type { Dir, SceneMap, Warp } from "../types";
 import type { Glide } from "./camera";
 import type { Baked } from "./render";
@@ -28,3 +29,9 @@ export type UiFlags = { dialog: boolean; menu: boolean; touring: boolean };
 
 /** Nothing on screen is waiting for the player: the world takes input. */
 export const free = (eng: Engine, ui: UiFlags) => !eng.busy && !ui.dialog && !ui.menu && !ui.touring;
+
+export type GamePet = { species: Species; coat: Coat; name: string | null } | null;
+/** "new" = first visit (finishing saves the flag); "replay" = asked for from Options. */
+export type WelcomeMode = "new" | "replay" | null;
+/** How the player looks right now (the welcome walk can change it on the spot). */
+export type Look = { gender: Gender; pet: GamePet; selfGuided: boolean };
