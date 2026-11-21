@@ -86,6 +86,9 @@ Safety rules (losing the vault row = losing everything):
   - otherwise → the app
 - **Key in memory:** a module-level store holding the non-extractable content key.
   Client-side navigation keeps it; a full reload asks again unless the device is remembered.
+- **Checking a secret:** unlocking, changing the phrase and making a new recovery key all read the live vault row
+  first (`src/lib/vault/live.ts`), not the copy the page was rendered with, so a phrase changed a moment ago (or on
+  another device) works straight away and the old one doesn't.
 - **Remember on this device:** opt-in (off by default). Stores the non-extractable CryptoKey in IndexedDB
   (it cannot be read back out as bytes). Checked against `key_check` on load. Cleared on Leave, on the login page and on "Lock now".
 - **Showing text:** `<Sealed value={…} />` decrypts in place (cached per ciphertext). Server components keep

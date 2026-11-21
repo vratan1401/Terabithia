@@ -6,6 +6,7 @@ import { FarmOverlay } from "@/components/SaveButton";
 import { Field, PixelButton, TextInput, buttonClass } from "@/components/ui";
 import type { GateVault } from "@/components/vault/VaultGate";
 import { MIN_PHRASE, WrongSecretError, rewrapWithNewRecovery, rewrapWithPhrase, unlockWithPhrase } from "@/lib/vault/crypto";
+import { liveVault } from "@/lib/vault/live";
 import { forgetDevice, lockTab } from "@/lib/vault/store";
 import { updateVaultPhrase, updateVaultRecovery } from "@/app/vault/actions";
 
@@ -14,8 +15,8 @@ type Mode = null | "phrase" | "recovery";
 /** Settings → Your lock: change the phrase, get a new recovery key, lock now. */
 export function LockSettings({ vault: fromServer }: { vault: GateVault }) {
   const router = useRouter();
-  // Our own copy, updated the moment a change is saved, so a second change right after
-  // doesn't use the old wrapping while the page is still refreshing.
+  // Our own copy, updated the moment a change is saved; each change also re-reads the live lock first
+  // (it may have changed since the page was rendered, e.g. a new phrase set with the recovery key).
   const [vault, setVault] = useState(fromServer);
   useEffect(() => setVault(fromServer), [fromServer]);
   const [mode, setMode] = useState<Mode>(null);
@@ -48,10 +49,12 @@ export function LockSettings({ vault: fromServer }: { vault: GateVault }) {
     setBusy("Changing the lock…");
     setMsg("");
     try {
-      const { dk } = await unlockWithPhrase(vault, current);
+      const live = await liveVault(vault);
+      setVault(live);
+      const { dk } = await unlockWithPhrase(live, current);
       try {
-        const patch = await rewrapWithPhrase(vault, dk, next);
-        await updateVaultPhrase(vault.id, patch);
+        const patch = await rewrapWithPhrase(live, dk, next);
+        await updateVaultPhrase(live.id, patch);
         setVault((v) => ({ ...v, ...patch }));
       } finally {
         dk.fill(0);
@@ -71,9 +74,11 @@ export function LockSettings({ vault: fromServer }: { vault: GateVault }) {
     setBusy("Making a new key…");
     setMsg("");
     try {
-      const { dk } = await unlockWithPhrase(vault, current);
+      const live = await liveVault(vault);
+      setVault(live);
+      const { dk } = await unlockWithPhrase(live, current);
       try {
-        pending.current = await rewrapWithNewRecovery(vault, dk);
+        pending.current = await rewrapWithNewRecovery(live, dk);
       } finally {
         dk.fill(0);
       }

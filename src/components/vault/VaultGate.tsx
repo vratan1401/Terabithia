@@ -14,14 +14,15 @@ import {
   rewrapWithPhrase,
   unlockWithPhrase,
   unlockWithRecovery,
-  type VaultRecord,
 } from "@/lib/vault/crypto";
 import { SEALED_TABLES, isSealed, sealedArraysOf, sealedColumnsOf } from "@/lib/vault/fields";
 import { clearAllDrafts } from "@/lib/vault/drafts";
+import { liveVault } from "@/lib/vault/live";
+import type { VaultRow } from "@/lib/vault/row";
 import { forgetDevice, rememberOnDevice, rememberedKey, sealValue, setUnlocked, useUnlocked } from "@/lib/vault/store";
 import { createVaultRow, finishSealing, sealRows, startOver, updateVaultPhrase, type SealPatch } from "@/app/vault/actions";
 
-export type GateVault = VaultRecord & { id: string; sealed_at: string | null };
+export type GateVault = VaultRow;
 
 /**
  * Nothing written can be seen until this tab holds the key. Wraps every signed-in page.
@@ -300,8 +301,10 @@ function LockSetup({ userId }: { userId: string }) {
 
 // ---------------------------------------------------------------------------- unlock
 
-function LockUnlock({ userId, vault }: { userId: string; vault: GateVault }) {
+function LockUnlock({ userId, vault: fromServer }: { userId: string; vault: GateVault }) {
   const router = useRouter();
+  const [vault, setVault] = useState(fromServer);
+  useEffect(() => setVault(fromServer), [fromServer]);
   const [mode, setMode] = useState<"phrase" | "recovery" | "newPhrase">("phrase");
   const [phrase, setPhrase] = useState("");
   const [again, setAgain] = useState("");
@@ -317,7 +320,9 @@ function LockUnlock({ userId, vault }: { userId: string; vault: GateVault }) {
     setMsg("");
     setBusy("Opening…");
     try {
-      const { contentKey, dk } = await unlockWithPhrase(vault, phrase);
+      const live = await liveVault(vault);
+      setVault(live);
+      const { contentKey, dk } = await unlockWithPhrase(live, phrase);
       dk.fill(0);
       if (remember) await rememberOnDevice(userId, contentKey);
       setPhrase("");
@@ -338,7 +343,9 @@ function LockUnlock({ userId, vault }: { userId: string; vault: GateVault }) {
     setMsg("");
     setBusy("Opening…");
     try {
-      fromRecovery.current = await unlockWithRecovery(vault, recovery);
+      const live = await liveVault(vault);
+      setVault(live);
+      fromRecovery.current = await unlockWithRecovery(live, recovery);
       setRecovery("");
       setMode("newPhrase");
     } catch {
