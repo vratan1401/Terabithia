@@ -4,24 +4,28 @@ import { ArrowNav } from "@/components/ArrowNav";
 import { createClient } from "@/lib/supabase/server";
 import { prettyDate } from "@/lib/dates";
 import { getVault } from "@/lib/vault/server";
+import { getProfile, isSelfGuided } from "@/lib/profile";
 import { VaultGate } from "@/components/vault/VaultGate";
 
 export default async function WorldLayout({ children }: { children: React.ReactNode }) {
   // If the most recent weekly backup failed, show a small, calm banner.
   const supabase = await createClient();
-  const { userId, vault } = await getVault();
-  const { data: lastRun } = await supabase
-    .from("backup_runs")
-    .select("ran_at,ok")
-    .is("deleted_at", null)
-    .order("ran_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+  const [{ userId, vault }, profile, { data: lastRun }] = await Promise.all([
+    getVault(),
+    getProfile(),
+    supabase
+      .from("backup_runs")
+      .select("ran_at,ok")
+      .is("deleted_at", null)
+      .order("ran_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  ]);
 
   const page = (
     <>
       <ArrowNav />
-      <TopBar />
+      <TopBar selfGuided={isSelfGuided(profile.guide_mode)} />
       {lastRun && !lastRun.ok && (
         <div className="bg-butter pixel-border-thin">
           <p className="max-w-5xl mx-auto px-4 py-2 font-pixel text-base">
