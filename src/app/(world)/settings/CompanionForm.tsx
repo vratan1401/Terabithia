@@ -7,7 +7,7 @@ import { useState } from "react";
 import { SaveButton } from "@/components/SaveButton";
 import { Field, TextInput } from "@/components/ui";
 import { PetPreview } from "@/components/town/SpritePreview";
-import type { PET_COATS } from "@/lib/profile";
+import type { PET_COATS } from "@/lib/pets";
 import type { PetSpecies } from "@/lib/types";
 
 type Coats = typeof PET_COATS;

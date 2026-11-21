@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { softDelete } from "@/lib/db";
 import { requireUser } from "@/lib/supabase/server";
 import { bool, oneOf, sealedOpt, sealedTags, sealedText } from "@/lib/forms";
 import type { EntryType } from "@/lib/types";
@@ -59,11 +60,7 @@ export async function updateEntry(id: string, fd: FormData) {
 
 export async function deleteEntry(id: string) {
   const { supabase } = await requireUser();
-  const { error } = await supabase
-    .from("entries")
-    .update({ deleted_at: new Date().toISOString() })
-    .eq("id", id);
-  if (error) throw error;
+  await softDelete(supabase, "entries", { id });
 
   revalidatePath("/house");
   redirect("/house");

@@ -2,13 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { softDelete } from "@/lib/db";
 import { requireUser } from "@/lib/supabase/server";
 import { bool, date, int, oneOf, opt, sealedOpt, sealedReq } from "@/lib/forms";
 import { todayIST } from "@/lib/dates";
 import type { HomeworkStatus } from "@/lib/types";
 
 const STATUSES: readonly HomeworkStatus[] = ["todo", "doing", "done", "skipped"];
-const now = () => new Date().toISOString();
 
 function revalidateLab(sessionId?: string | null) {
   revalidatePath("/lab");
@@ -67,8 +67,7 @@ export async function updateSession(id: string, fd: FormData) {
 
 export async function deleteSession(id: string) {
   const { supabase } = await requireUser();
-  const { error } = await supabase.from("sessions").update({ deleted_at: now() }).eq("id", id);
-  if (error) throw error;
+  await softDelete(supabase, "sessions", { id });
   revalidateLab();
   redirect("/lab");
 }
@@ -116,8 +115,7 @@ export async function setHomeworkStatus(id: string, status: HomeworkStatus) {
 
 export async function deleteHomework(id: string) {
   const { supabase } = await requireUser();
-  const { error } = await supabase.from("homework").update({ deleted_at: now() }).eq("id", id);
-  if (error) throw error;
+  await softDelete(supabase, "homework", { id });
   revalidateLab();
   redirect("/lab");
 }
@@ -201,8 +199,7 @@ export async function reopenBringUp(id: string, sessionId: string) {
 
 export async function deleteBringUp(id: string) {
   const { supabase } = await requireUser();
-  const { error } = await supabase.from("bring_up").update({ deleted_at: now() }).eq("id", id);
-  if (error) throw error;
+  await softDelete(supabase, "bring_up", { id });
   revalidateLab();
 }
 

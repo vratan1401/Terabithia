@@ -1,8 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import type { GuideMode, Profile } from "./types";
 
-export { PET_COATS } from "./pets";
-
 export const DEFAULT_PROFILE: Pick<
   Profile,
   "guide_mode" | "character_gender" | "pet_species" | "pet_coat" | "pet_name" | "plain_mode" | "onboarded_at" | "last_seen_on"

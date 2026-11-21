@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { softDelete } from "@/lib/db";
 import { requireUser } from "@/lib/supabase/server";
 import { date, sealedOpt, sealedReq } from "@/lib/forms";
 import { todayIST } from "@/lib/dates";
@@ -85,8 +86,7 @@ export async function reopenChapter(id: string) {
 
 export async function deleteChapter(id: string) {
   const { supabase } = await requireUser();
-  const { error } = await supabase.from("chapters").update({ deleted_at: new Date().toISOString() }).eq("id", id);
-  if (error) throw error;
+  await softDelete(supabase, "chapters", { id });
 
   revalidateBook(id);
   redirect("/book");
@@ -124,12 +124,7 @@ export async function updateJotting(chapterId: string, id: string, fd: FormData)
 
 export async function deleteJotting(chapterId: string, id: string) {
   const { supabase } = await requireUser();
-  const { error } = await supabase
-    .from("entries")
-    .update({ deleted_at: new Date().toISOString() })
-    .eq("id", id)
-    .eq("template", JOTTING);
-  if (error) throw error;
+  await softDelete(supabase, "entries", { id, template: JOTTING });
 
   revalidateBook(chapterId);
   redirect(`/book/${chapterId}?saved=jot-away`);

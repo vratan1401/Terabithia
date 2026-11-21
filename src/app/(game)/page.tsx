@@ -2,7 +2,8 @@ import { Game, type GamePet, type WelcomeMode } from "@/components/game/engine/G
 import { SeenPing } from "@/components/game/engine/SeenPing";
 import { daysBetween, todayIST } from "@/lib/dates";
 import { PlainHome } from "@/components/game/engine/PlainHome";
-import { PET_COATS, getProfile, isSelfGuided } from "@/lib/profile";
+import { PET_COATS } from "@/lib/pets";
+import { getProfile, isSelfGuided } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function WorldPage({ searchParams }: { searchParams: Promise<{ welcome?: string }> }) {

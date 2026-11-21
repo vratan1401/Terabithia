@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { softDelete } from "@/lib/db";
 import { requireUser } from "@/lib/supabase/server";
 import { oneOf, opt, sealedOpt, sealedReq } from "@/lib/forms";
 import { todayIST } from "@/lib/dates";
@@ -83,19 +84,13 @@ export async function logAnchor(anchorId: string, result: AnchorResult) {
 /** Undo today's check-in. */
 export async function clearTodayLog(anchorId: string) {
   const { supabase } = await requireUser();
-  const { error } = await supabase
-    .from("anchor_logs")
-    .update({ deleted_at: new Date().toISOString() })
-    .eq("anchor_id", anchorId)
-    .eq("date", todayIST());
-  if (error) throw error;
+  await softDelete(supabase, "anchor_logs", { anchor_id: anchorId, date: todayIST() });
   revalidateHarbour(anchorId);
 }
 
 export async function deleteAnchor(id: string) {
   const { supabase } = await requireUser();
-  const { error } = await supabase.from("anchors").update({ deleted_at: new Date().toISOString() }).eq("id", id);
-  if (error) throw error;
+  await softDelete(supabase, "anchors", { id });
   revalidateHarbour();
   redirect("/harbour");
 }

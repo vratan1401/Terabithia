@@ -4,37 +4,34 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/supabase/server";
 import { bool } from "@/lib/forms";
-import { PET_COATS } from "@/lib/profile";
-import type { GuideMode, PetSpecies, Profile } from "@/lib/types";
+import { upsertProfile } from "@/lib/db";
+import { PET_COATS } from "@/lib/pets";
+import { isGender, isGuideMode, isSpecies } from "@/lib/profileChoices";
+import type { Profile } from "@/lib/types";
 
 type ProfilePatch = Partial<Pick<Profile, "guide_mode" | "character_gender" | "pet_species" | "pet_coat" | "pet_name" | "plain_mode">>;
 
 async function saveProfile(patch: ProfilePatch, saved: string) {
   const { supabase, user } = await requireUser();
   // Upsert only touches the columns we send, so each form leaves the others alone.
-  const { error } = await supabase.from("profiles").upsert({ user_id: user.id, ...patch }, { onConflict: "user_id" });
-  if (error) throw error;
+  await upsertProfile(supabase, user.id, patch);
   revalidatePath("/");
   revalidatePath("/settings");
   redirect(`/settings?saved=${saved}`);
 }
 
-const MODES: readonly GuideMode[] = ["therapist", "self"];
-const GENDERS = ["girl", "boy"] as const;
-const SPECIES: readonly PetSpecies[] = ["cat", "dog"];
-
 export async function savePlayMode(fd: FormData) {
   const mode = String(fd.get("guide_mode") ?? "");
-  if (!MODES.includes(mode as GuideMode)) throw new Error("Unknown play mode");
+  if (!isGuideMode(mode)) throw new Error("Unknown play mode");
   // The guide mode changes wording across the whole app.
   revalidatePath("/", "layout");
-  await saveProfile({ guide_mode: mode as GuideMode }, "mode");
+  await saveProfile({ guide_mode: mode }, "mode");
 }
 
 export async function saveCharacter(fd: FormData) {
   const g = String(fd.get("character_gender") ?? "");
-  if (!(GENDERS as readonly string[]).includes(g)) throw new Error("Unknown character");
-  await saveProfile({ character_gender: g as (typeof GENDERS)[number] }, "character");
+  if (!isGender(g)) throw new Error("Unknown character");
+  await saveProfile({ character_gender: g }, "character");
 }
 
 export async function saveCompanion(fd: FormData) {
@@ -43,8 +40,8 @@ export async function saveCompanion(fd: FormData) {
     await saveProfile({ pet_species: null, pet_coat: null, pet_name: null }, "companion");
     return;
   }
-  if (!SPECIES.includes(raw as PetSpecies)) throw new Error("Unknown companion");
-  const species = raw as PetSpecies;
+  if (!isSpecies(raw)) throw new Error("Unknown companion");
+  const species = raw;
   const coats = PET_COATS[species];
   // Coat radios are named "<species>:<coat>" so one radio group spans both species.
   const [coatSpecies, coatKey] = String(fd.get("pet_coat") ?? "").split(":");

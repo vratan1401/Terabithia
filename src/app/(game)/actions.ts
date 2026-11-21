@@ -3,7 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/supabase/server";
+import { upsertProfile } from "@/lib/db";
 import { PET_COATS } from "@/lib/pets";
+import { isGender, isGuideMode, isSpecies } from "@/lib/profileChoices";
 import { RETURN_AFTER_DAYS, daysBetween, todayIST } from "@/lib/dates";
 import type { GuideMode, PetSpecies, Profile } from "@/lib/types";
 
@@ -15,18 +17,17 @@ export type WelcomeChoice =
 /** A choice made during Pip's welcome walk. Saves without navigating, so the walk carries on. */
 export async function saveWelcomeChoice(choice: WelcomeChoice) {
   let patch: Partial<Profile>;
-  if (choice.kind === "character" && (choice.value === "girl" || choice.value === "boy")) {
+  if (choice.kind === "character" && isGender(choice.value)) {
     patch = { character_gender: choice.value };
-  } else if (choice.kind === "pet" && (choice.value === "cat" || choice.value === "dog")) {
+  } else if (choice.kind === "pet" && isSpecies(choice.value)) {
     patch = { pet_species: choice.value, pet_coat: PET_COATS[choice.value][0].key, pet_name: null };
-  } else if (choice.kind === "mode" && (choice.value === "therapist" || choice.value === "self")) {
+  } else if (choice.kind === "mode" && isGuideMode(choice.value)) {
     patch = { guide_mode: choice.value };
   } else {
     throw new Error("Unknown welcome choice");
   }
   const { supabase, user } = await requireUser();
-  const { error } = await supabase.from("profiles").upsert({ user_id: user.id, ...patch }, { onConflict: "user_id" });
-  if (error) throw error;
+  await upsertProfile(supabase, user.id, patch);
   // The guide mode changes wording everywhere; the game keeps running with its own copy meanwhile.
   revalidatePath("/", "layout");
 }
@@ -34,10 +35,7 @@ export async function saveWelcomeChoice(choice: WelcomeChoice) {
 /** The welcome walk ended or was skipped: never offer it unprompted again. */
 export async function finishWelcome() {
   const { supabase, user } = await requireUser();
-  const { error } = await supabase
-    .from("profiles")
-    .upsert({ user_id: user.id, onboarded_at: new Date().toISOString() }, { onConflict: "user_id" });
-  if (error) throw error;
+  await upsertProfile(supabase, user.id, { onboarded_at: new Date().toISOString() });
   revalidatePath("/");
 }
 
@@ -64,10 +62,7 @@ export async function markSeen() {
   const last = data?.last_seen_on ?? null;
   if (last === today) return;
 
-  const { error: e1 } = await supabase
-    .from("profiles")
-    .upsert({ user_id: user.id, last_seen_on: today }, { onConflict: "user_id" });
-  if (e1) throw e1;
+  await upsertProfile(supabase, user.id, { last_seen_on: today });
 
   if (last && daysBetween(last, today) >= RETURN_AFTER_DAYS) {
     const { error: e2 } = await supabase
