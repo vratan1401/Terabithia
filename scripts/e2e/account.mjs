@@ -2,7 +2,7 @@
 // create: a confirmed throwaway user, signed in, lock set up (phrase + recovery key saved to .out/state.json).
 // delete: removes that user (rows cascade) and the local state.
 import { rmSync } from "node:fs";
-import { BASE, DIR, admin, open, saveCookies, saveState, state, waitApp } from "./lib.mjs";
+import { BASE, DIR, admin, open, saveCookies, saveState, state, unlockIfAsked, waitApp } from "./lib.mjs";
 const cmd = process.argv[2];
 const sb = admin();
 
@@ -22,6 +22,19 @@ if (cmd === "create") {
   if (error) throw error;
   const phrase = "purple otters at dawn";
   saveState({ email, uid: data.user.id, phrase });
+  if (process.argv.includes("--with-plaintext")) {
+    // Writing from before the lock existed: the first unlock must seal it (VaultGate → SealExisting).
+    const uid = data.user.id;
+    const rows = [
+      ["entries", { user_id: uid, type: "journal", title: "ZQX old title", body: "ZQX old body", tags: ["zqx", "old"] }],
+      ["anchors", { user_id: uid, emoji: "🌊", name: "ZQX old anchor", why: "ZQX old why", cadence: "daily", source: "self" }],
+      ["sessions", { user_id: uid, date: "2026-10-01", prep_notes: "ZQX old prep", takeaways: "ZQX old takeaway" }],
+    ];
+    for (const [table, row] of rows) {
+      const { error: e } = await sb.from(table).insert(row);
+      if (e) throw e;
+    }
+  }
   const b = await login(email);
   const { page } = b;
   await page.getByRole("button", { name: "Set up my lock" }).click();
@@ -40,6 +53,19 @@ if (cmd === "create") {
   await page.locator("canvas, main").first().waitFor();
   const { data: v } = await sb.from("vaults").select("id,sealed_at").eq("user_id", state().uid).is("deleted_at", null);
   if (!v?.length || !v[0].sealed_at) throw new Error("vault not ready: " + JSON.stringify(v));
+  if (process.argv.includes("--with-plaintext")) {
+    const uid = state().uid;
+    const [{ data: e }, { data: a }, { data: s2 }] = await Promise.all([
+      sb.from("entries").select("title,body,tags").eq("user_id", uid),
+      sb.from("anchors").select("name,why").eq("user_id", uid),
+      sb.from("sessions").select("prep_notes,takeaways").eq("user_id", uid),
+    ]);
+    const values = [...e, ...a, ...s2].flatMap((r) => Object.values(r).flat());
+    const plain = values.filter((x) => typeof x === "string" && x && !x.startsWith("tb1:"));
+    console.log(plain.length === 0 ? `✅ old writing sealed (${values.length} values, all tb1:)` : `❌ still plaintext: ${plain.length}`);
+    await page.goto(BASE + "/house"); await unlockIfAsked(page); await page.waitForTimeout(2000);
+    console.log((await page.locator("main").innerText()).includes("ZQX old title") ? "✅ sealed writing reads back" : "❌ sealed writing not shown");
+  }
   saveState({ ...state(), recovery });
   await saveCookies(b.ctx);
   console.log("created", email, "| url", page.url(), "| errors", b.errors);
