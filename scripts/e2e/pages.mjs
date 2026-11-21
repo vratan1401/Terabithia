@@ -43,7 +43,7 @@ try {
   check(results, "house: other tag hides it", (await hasNot(`${Z} first page`)));
   await visit(page, "/house?type=letter"); await settle();
   check(results, "house: type filter (letters) hides a journal page", (await hasNot(`${Z} first page`)));
-  await shot(page, `${LABEL}-house`);
+  await shot(page, `${LABEL}-page-house`);
 
   // ---- Lab: session ----
   await visit(page, "/lab/sessions/new"); await ready("prep_notes");
@@ -79,7 +79,7 @@ try {
   await page.getByRole("button", { name: /Remove this (session|check-in)/ }).click(); await settle();
   await visit(page, "/lab"); await settle();
   check(results, "lab: session removed", (await hasNot(`${Z} takeaway`)));
-  await shot(page, `${LABEL}-lab`);
+  await shot(page, `${LABEL}-page-lab`);
 
   // ---- Harbour ----
   await visit(page, "/harbour"); await ready("why");
@@ -131,7 +131,7 @@ try {
   await page.getByRole("button", { name: "Save options" }).click(); await settle();
   await visit(page, "/"); await settle();
   check(results, "plain mode: home is the calm menu", /Plain mode is on/.test(await page.locator("body").innerText()));
-  await shot(page, `${LABEL}-plain`);
+  await shot(page, `${LABEL}-page-plain`);
   await visit(page, "/settings"); await settle();
   await page.locator('input[name="plain_mode"]').uncheck({ force: true });
   await page.getByRole("button", { name: "Save options" }).click(); await settle();

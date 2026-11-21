@@ -15,7 +15,7 @@ import { FarmOverlay } from "@/components/SaveButton";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { drawPerson, drawPet, type Coat, type Gender, type Species } from "@/components/town/art";
-import type { Dir, Interaction, SceneId, SceneMap, Warp } from "../types";
+import type { Dir, SceneId, SceneMap, Warp } from "../types";
 import { saveWelcomeChoice, finishWelcome, type WelcomeChoice } from "@/app/(game)/actions";
 import { RETURN_AFTER_DAYS } from "@/lib/dates";
 import { PET_COATS } from "@/lib/pets";
@@ -24,9 +24,30 @@ import { GameDialog, type DialogSpec, type Pad, type PadHandle } from "./GameDia
 import { menuEntries, type MenuEntry } from "./menu";
 import { useNight } from "@/components/ThemeToggle";
 import { isNight, setNight } from "@/lib/theme";
-import { controlsSeen, greeted, isOpen, loadPosition, savePosition, welcomeStarted } from "./position";
-import { findPath, type Tile } from "./path";
-import { T, bakedScene, drawLighting, type Baked } from "./render";
+import { controlsSeen, greeted, loadPosition, savePosition, welcomeStarted } from "./position";
+import { T, bakedScene, drawLighting } from "./render";
+import { fitScale, focusOn, snap, tileCentre, viewOrigin } from "./camera";
+import {
+  A_KEYS,
+  BACKDROP,
+  BANNER_MS,
+  B_KEYS,
+  FADE_MS,
+  GLIDE_MS,
+  KEY_DIRS,
+  MENU_KEYS,
+  PET_SIT_MS,
+  REDUCED_GAP_MS,
+  STEP_MS,
+  TAP_MS,
+  TAP_SLOP,
+  WARP_HOLD_MS,
+} from "./constants";
+import { actionHere, dialogFor, promptFor } from "./interact";
+import { advance } from "./movement";
+import { planRoute } from "./route";
+import type { Engine } from "./state";
+import { frameOf, petBehind, pos, progress, walker } from "./walker";
 import { SCENES } from "./scenes";
 import { StartMenu } from "./StartMenu";
 import { TouchPad } from "./TouchPad";
@@ -35,66 +56,6 @@ import { WELCOME, welcomeBackLines } from "./welcome";
 export type GamePet = { species: Species; coat: Coat; name: string | null } | null;
 /** "new" = first visit (finishing saves the flag); "replay" = asked for from Options. */
 export type WelcomeMode = "new" | "replay" | null;
-
-const STEP_MS = 170;
-const REDUCED_GAP_MS = 150; // minimum gap between instant steps
-const WARP_HOLD_MS = 300;
-const PET_SIT_MS = 1200;
-/** A held direction continues the walk seamlessly if the next step is due within this long. */
-const CHAIN_MS = 50;
-const FADE_MS = 260;
-const BANNER_MS = 2200;
-const GLIDE_MS = 900;
-/** Show at least this many tiles; the integer (device-pixel) scale is the largest that fits them. */
-const VIEW_COLS = 30;
-const VIEW_ROWS = 18;
-/** On small screens show fewer tiles so they stay at least about this big (CSS px), never fewer than MIN_*. */
-const TILE_CSS = 34;
-const MIN_COLS = 10;
-const MIN_ROWS = 8;
-const BACKDROP = "#181018";
-
-const KEY_DIRS: Record<string, Dir> = {
-  ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right",
-  w: "up", s: "down", a: "left", d: "right",
-  W: "up", S: "down", A: "left", D: "right",
-};
-const A_KEYS = new Set(["Enter", " ", "z", "Z"]);
-const B_KEYS = new Set(["x", "X", "Backspace", "Escape"]);
-const MENU_KEYS = new Set(["Escape", "m", "M"]);
-const DELTA: Record<Dir, [number, number]> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
-const OPPOSITE: Record<Dir, Dir> = { up: "down", down: "up", left: "right", right: "left" };
-
-/** Tap-to-move: tiles still to walk, then what to do on arrival. */
-type Route = {
-  steps: Tile[];
-  mark: Tile;
-  then: { kind: "none" } | { kind: "warp"; dir: Dir } | { kind: "look"; at: Tile | null };
-};
-/** A press that moved less than this (CSS px) and lasted under TAP_MS counts as a tap. */
-const TAP_SLOP = 12;
-const TAP_MS = 600;
-
-type Walker = { x: number; y: number; fromX: number; fromY: number; dir: Dir; stepStart: number; steps: number };
-const walker = (x: number, y: number, dir: Dir): Walker => ({ x, y, fromX: x, fromY: y, dir, stepStart: -1e9, steps: 0 });
-
-type Engine = {
-  scene: SceneMap;
-  baked: Baked | null;
-  player: Walker;
-  pet: Walker | null;
-  held: Dir[]; // most recent last
-  warp: { w: Warp; since: number } | null;
-  lastMoveAt: number;
-  busy: boolean; // fading / leaving: no input
-  route: Route | null;
-  /** Camera offset (device px) and scale from the last frame, to turn taps into tiles. */
-  view: { ox: number; oy: number; scale: number };
-  /** Camera centre (world px) drawn last frame. */
-  focus: { x: number; y: number };
-  /** Camera easing towards a point (world px), or back to the player when `to` is null. */
-  glide: { from: { x: number; y: number }; to: { x: number; y: number } | null; start: number; ms: number } | null;
-};
 
 /** Is something editable focused? Then the game leaves the keyboard alone. */
 function typingSomewhere() {
@@ -109,18 +70,9 @@ function onNativeControl() {
   return tag === "A" || tag === "BUTTON" || tag === "SUMMARY";
 }
 
-/** Lines starting with "Pip:" are spoken by Pip. */
-function sayDialog(lines: string[]): DialogSpec {
-  const pip = /^Pip:\s*/;
-  return {
-    speaker: lines.some((l) => pip.test(l)) ? "Pip" : undefined,
-    lines: lines.map((l) => l.replace(pip, "")),
-  };
-}
 /** Unique keys for dialogs/banners (two can open in the same millisecond). */
 let keySeq = 0;
 const nextKey = () => ++keySeq;
-const promptFor = (a: Interaction) => (a.kind === "open" ? a.prompt : "Look");
 
 export function Game({
   gender,
@@ -262,14 +214,9 @@ export function Game({
       fx.height = canvas.height;
       scale = 0; // recomputed for the current scene on the next frame
     };
-    /** Zoom per scene: the town shows a wide view; small rooms zoom in just enough to fill the screen. */
-    const fitScale = (scene: SceneMap) => {
-      // Laptops see ~30x18 tiles; a phone in portrait sees ~11 across so the art isn't tiny.
-      const fitCols = Math.max(MIN_COLS, Math.round(canvas.width / dpr / TILE_CSS));
-      const fitRows = Math.max(MIN_ROWS, Math.round(canvas.height / dpr / TILE_CSS));
-      const cols = Math.min(VIEW_COLS, scene.width + 4, fitCols);
-      const rows = Math.min(VIEW_ROWS, scene.height + 3, fitRows);
-      const want = Math.max(1, Math.floor(Math.min(canvas.width / (cols * T), canvas.height / (rows * T))));
+    /** Zoom per scene (see camera.ts); React hears about it only when it changes. */
+    const rescale = (scene: SceneMap) => {
+      const want = fitScale(scene, canvas.width, canvas.height, dpr);
       if (want !== scale) {
         scale = want;
         setK(scale / dpr);
@@ -280,10 +227,6 @@ export function Game({
     ro.observe(root);
 
     // ---- scenes ----
-    const petBehind = (scene: SceneMap, x: number, y: number, facing: Dir): Walker => {
-      const [dx, dy] = DELTA[OPPOSITE[facing]];
-      return isOpen(scene, x + dx, y + dy) ? walker(x + dx, y + dy, facing) : walker(x, y, facing);
-    };
     const save = () => {
       const p = eng.player;
       savePosition({ scene: eng.scene.id, x: p.x, y: p.y, facing: p.dir });
@@ -349,7 +292,7 @@ export function Game({
       const ms = reducedMotion ? 0 : GLIDE_MS;
       eng.glide = {
         from: { ...eng.focus },
-        to: tile ? { x: tile.x * T + T / 2, y: tile.y * T + T / 2 } : null,
+        to: tile ? tileCentre(tile) : null,
         start: performance.now(),
         ms,
       };
@@ -524,19 +467,11 @@ export function Game({
     };
 
     // ---- interactions ----
-    const actionHere = (): Interaction | null => {
-      const { scene, player: p } = eng;
-      const [dx, dy] = DELTA[p.dir];
-      const it = scene.interactables.find((i) => i.x === p.x + dx && i.y === p.y + dy);
-      if (it) return it.action;
-      const z = scene.zones.find((z) => p.x >= z.x && p.x < z.x + z.w && p.y >= z.y && p.y < z.y + z.h);
-      return z?.action ?? null;
-    };
     const interact = () => {
-      const a = actionHere();
+      const a = actionHere(eng.scene, eng.player);
       if (!a) return;
-      if (a.kind === "say") openDialog(sayDialog(a.lines));
-      else openDialog({ lines: [a.prompt], choice: true }, a.href);
+      const { spec, href } = dialogFor(a);
+      openDialog(spec, href);
     };
 
     // ---- input ----
@@ -587,62 +522,6 @@ export function Game({
     document.addEventListener("visibilitychange", clearKeys);
 
     // ---- movement ----
-    const progress = (w: Walker, now: number) => (stepMs === 0 ? 1 : Math.min(1, (now - w.stepStart) / stepMs));
-    const pos = (w: Walker, now: number) => {
-      const t = progress(w, now);
-      return { x: (w.fromX + (w.x - w.fromX) * t) * T, y: (w.fromY + (w.y - w.fromY) * t) * T };
-    };
-    const frameOf = (w: Walker, now: number): 0 | 1 | 2 => {
-      const moving = now - w.stepStart < Math.max(stepMs, 1) && (w.x !== w.fromX || w.y !== w.fromY);
-      return moving ? (w.steps % 2 ? 1 : 2) : 0;
-    };
-    const stepTo = (w: Walker, x: number, y: number, now: number) => {
-      w.fromX = w.x;
-      w.fromY = w.y;
-      if (x !== w.x || y !== w.y) {
-        w.dir = x > w.x ? "right" : x < w.x ? "left" : y > w.y ? "down" : "up";
-        w.steps++;
-      }
-      w.x = x;
-      w.y = y;
-      w.stepStart = now;
-    };
-    const warpFor = (dir: Dir, tx: number, ty: number): Warp | undefined => {
-      const { scene, player: p } = eng;
-      // Walking into a door tile, or standing on an edge/mat warp and pushing on.
-      return (
-        scene.warps.find((w) => w.x === tx && w.y === ty && w.dir === dir) ??
-        (isOpen(scene, tx, ty) ? undefined : scene.warps.find((w) => w.x === p.x && w.y === p.y && w.dir === dir))
-      );
-    };
-
-    const dirTo = (a: Tile, b: Tile): Dir | null =>
-      b.x > a.x ? "right" : b.x < a.x ? "left" : b.y > a.y ? "down" : b.y < a.y ? "up" : null;
-
-    /** The direction tap-to-move wants this frame; also handles arriving. */
-    const routeDir = (now: number): Dir | null => {
-      const r = eng.route;
-      if (!r) return null;
-      const p = eng.player;
-      while (r.steps.length && r.steps[0].x === p.x && r.steps[0].y === p.y) r.steps.shift();
-      const next = r.steps[0];
-      if (next) {
-        const d = dirTo(p, next);
-        if (d && Math.abs(next.x - p.x) + Math.abs(next.y - p.y) === 1) return d;
-        eng.route = null; // knocked off the path somehow: stop
-        return null;
-      }
-      if (r.then.kind === "warp") return r.then.dir; // keep walking into the door
-      if (now - p.stepStart < gapMs) return null; // finish the last step first
-      eng.route = null;
-      if (r.then.kind === "look") {
-        const face = r.then.at && dirTo(p, r.then.at);
-        if (face) p.dir = face;
-        interact();
-      }
-      return null;
-    };
-
     /** Tap/click on the map: walk there (and into the door / up to the thing that was tapped). */
     const tapAt = (clientX: number, clientY: number) => {
       if (eng.busy || ui.current.dialog || ui.current.menu || ui.current.touring) return;
@@ -656,7 +535,6 @@ export function Game({
       if (tx < 0 || ty < 0 || tx >= scene.width || ty >= scene.height) return;
       setHint(false);
       eng.held.length = 0;
-      const mark = { x: tx, y: ty };
 
       // Tapped yourself: look at whatever is here / in front.
       if (tx === p.x && ty === p.y) {
@@ -665,34 +543,7 @@ export function Game({
         return;
       }
 
-      const warp = scene.warps.find((w) => w.x === tx && w.y === ty);
-      const thing = scene.interactables.find((i) => i.x === tx && i.y === ty);
-      const zone = scene.zones.find((z) => tx >= z.x && tx < z.x + z.w && ty >= z.y && ty < z.y + z.h);
-
-      let goal: (x: number, y: number) => boolean;
-      let then: Route["then"];
-      if (warp) {
-        // Door tiles are walls: stand just in front and push in. Open edge/mat warps: stand on them.
-        const [dx, dy] = DELTA[warp.dir];
-        const at = isOpen(scene, tx, ty) ? { x: tx, y: ty } : { x: tx - dx, y: ty - dy };
-        goal = (x, y) => x === at.x && y === at.y;
-        then = { kind: "warp", dir: warp.dir };
-      } else if (thing) {
-        goal = (x, y) => Math.abs(x - tx) + Math.abs(y - ty) === 1;
-        then = { kind: "look", at: mark };
-      } else if (zone) {
-        goal = isOpen(scene, tx, ty) ? (x, y) => x === tx && y === ty : (x, y) => x >= zone.x && x < zone.x + zone.w && y >= zone.y && y < zone.y + zone.h;
-        then = { kind: "look", at: null };
-      } else if (isOpen(scene, tx, ty)) {
-        goal = (x, y) => x === tx && y === ty;
-        then = { kind: "none" };
-      } else {
-        // A wall, tree or water: get as close as the tile next to it.
-        goal = (x, y) => Math.abs(x - tx) + Math.abs(y - ty) === 1;
-        then = { kind: "none" };
-      }
-      const steps = findPath(scene, p, goal);
-      eng.route = steps ? { steps, mark, then } : null;
+      eng.route = planRoute(scene, p, tx, ty);
     };
 
     let press: { id: number; x: number; y: number; at: number } | null = null;
@@ -711,40 +562,9 @@ export function Game({
     canvas.addEventListener("pointerup", onPointerUp);
 
     const update = (now: number) => {
-      const p = eng.player;
-      const held = eng.held[eng.held.length - 1];
-      if (held) eng.route = null; // keys / pad always win
-      const dir = held ?? routeDir(now);
-      if (!dir) {
-        eng.warp = null;
-        return;
-      }
-      if (now - p.stepStart < gapMs) return;
-      const [dx, dy] = DELTA[dir];
-      const tx = p.x + dx;
-      const ty = p.y + dy;
-      const w = warpFor(dir, tx, ty);
-      if (w) {
-        p.dir = dir;
-        if (!eng.warp || eng.warp.w !== w) eng.warp = { w, since: now };
-        else if (now - eng.warp.since >= WARP_HOLD_MS) void doWarp(w);
-        return;
-      }
-      eng.warp = null;
-      if (!isOpen(eng.scene, tx, ty)) {
-        p.dir = dir; // bump: just turn to face it
-        return;
-      }
-      const fromX = p.x;
-      const fromY = p.y;
-      // Keep walking on one continuous timeline: if the last step only just ended, the next
-      // starts exactly when it ended (not at this frame), so there's no stutter at each tile.
-      const due = p.stepStart + gapMs;
-      const start = now - due < CHAIN_MS ? due : now;
-      stepTo(p, tx, ty, start);
-      if (eng.pet) stepTo(eng.pet, fromX, fromY, start);
-      eng.lastMoveAt = now;
-      save();
+      const { moved, warp } = advance(eng, now, gapMs, interact);
+      if (moved) save();
+      if (warp) void doWarp(warp);
     };
 
     // ---- render ----
@@ -759,31 +579,14 @@ export function Game({
       if (pet && !eng.pet) eng.pet = petBehind(eng.scene, eng.player.x, eng.player.y, eng.player.dir);
       else if (!pet && eng.pet) eng.pet = null;
       const { scene, player, pet: petW } = eng;
-      fitScale(scene);
-      const mapW = scene.width * T;
-      const mapH = scene.height * T;
-      const viewW = canvas.width / scale;
-      const viewH = canvas.height / scale;
-      const pp = pos(player, now);
-      // Snap to device pixels (not whole art pixels) so walking and the camera glide smoothly.
-      const px = Math.round(pp.x * scale) / scale;
-      const py = Math.round(pp.y * scale) / scale;
-      let fx0 = px + T / 2;
-      let fy0 = py + T / 2;
-      const g = eng.glide;
-      if (g) {
-        const t = g.ms > 0 ? Math.min(1, (now - g.start) / g.ms) : 1;
-        const e = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2; // ease in-out
-        const to = g.to ?? { x: fx0, y: fy0 };
-        fx0 = g.from.x + (to.x - g.from.x) * e;
-        fy0 = g.from.y + (to.y - g.from.y) * e;
-        if (t >= 1 && !g.to) eng.glide = null; // back on the player: follow again
-      }
-      eng.focus = { x: fx0, y: fy0 };
-      const camX = mapW <= viewW ? (mapW - viewW) / 2 : Math.min(Math.max(fx0 - viewW / 2, 0), mapW - viewW);
-      const camY = mapH <= viewH ? (mapH - viewH) / 2 : Math.min(Math.max(fy0 - viewH / 2, 0), mapH - viewH);
-      const ox = Math.round(camX * scale);
-      const oy = Math.round(camY * scale);
+      rescale(scene);
+      const pp = pos(player, now, stepMs);
+      const px = snap(pp.x, scale);
+      const py = snap(pp.y, scale);
+      const { focus, finished } = focusOn({ x: px + T / 2, y: py + T / 2 }, eng.glide, now);
+      if (finished) eng.glide = null; // back on the player: follow again
+      eng.focus = focus;
+      const { ox, oy } = viewOrigin(scene, focus, canvas.width, canvas.height, scale);
       eng.view = { ox, oy, scale };
 
       ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -814,16 +617,16 @@ export function Game({
       }
 
       const sprites: { y: number; draw: () => void }[] = [
-        { y: py + 0.5, draw: () => drawPerson(ctx, gender, player.dir, frameOf(player, now), px, py - 3) },
+        { y: py + 0.5, draw: () => drawPerson(ctx, gender, player.dir, frameOf(player, now, stepMs), px, py - 3) },
       ];
       if (pet && petW) {
-        const qp = pos(petW, now);
-        const qx = Math.round(qp.x * scale) / scale;
-        const qy = Math.round(qp.y * scale) / scale;
-        const idle = now - eng.lastMoveAt > PET_SIT_MS && progress(petW, now) >= 1;
+        const qp = pos(petW, now, stepMs);
+        const qx = snap(qp.x, scale);
+        const qy = snap(qp.y, scale);
+        const idle = now - eng.lastMoveAt > PET_SIT_MS && progress(petW, now, stepMs) >= 1;
         sprites.push({
           y: qy,
-          draw: () => drawPet(ctx, pet.species, pet.coat, petW.dir, idle ? "sit" : "walk", frameOf(petW, now), qx, qy),
+          draw: () => drawPet(ctx, pet.species, pet.coat, petW.dir, idle ? "sit" : "walk", frameOf(petW, now, stepMs), qx, qy),
         });
         const label = petLabelRef.current;
         if (label) {
@@ -855,7 +658,7 @@ export function Game({
         bubble.style.top = `${((py - 4) * scale) / dpr}px`;
       }
 
-      const a = eng.busy || ui.current.dialog || ui.current.menu || ui.current.touring ? null : actionHere();
+      const a = eng.busy || ui.current.dialog || ui.current.menu || ui.current.touring ? null : actionHere(eng.scene, eng.player);
       const text = a ? promptFor(a) : null;
       if (text !== lastPrompt) {
         lastPrompt = text;
