@@ -12,15 +12,17 @@ import type { BringUp, Homework, Session } from "@/lib/types";
 import { addBringUp, createHomework, deleteBringUp, resolveBringUp } from "./actions";
 import { HomeworkForm } from "./HomeworkForm";
 import { HomeworkList } from "./HomeworkList";
+import { PAGE_SIZE, pageLimit, pageOf } from "@/lib/paging";
 import { labWords } from "@/lib/wording";
 
 const FORMAT_LABEL = { in_person: "in person", online: "online" } as const;
 
-export default async function LabPage() {
+export default async function LabPage({ searchParams }: { searchParams: Promise<{ show?: string }> }) {
+  const limit = pageLimit((await searchParams).show);
   const supabase = await createClient();
   const [profile, sessionsRes, homeworkRes, bringRes] = await Promise.all([
     getProfile(),
-    supabase.from("sessions").select("*").is("deleted_at", null).order("date", { ascending: false }).limit(200),
+    supabase.from("sessions").select("*").is("deleted_at", null).order("date", { ascending: false }).limit(limit + 1),
     supabase.from("homework").select("*").is("deleted_at", null).order("created_at", { ascending: false }),
     supabase
       .from("bring_up")
@@ -31,7 +33,7 @@ export default async function LabPage() {
   ]);
   for (const r of [sessionsRes, homeworkRes, bringRes]) if (r.error) throw r.error;
 
-  const sessions = (sessionsRes.data ?? []) as Session[];
+  const { rows: sessions, more: olderSessions } = pageOf(sessionsRes.data as Session[] | null, limit);
   const homework = (homeworkRes.data ?? []) as Homework[];
   const bringUp = (bringRes.data ?? []) as BringUp[];
   const open = homework.filter((h) => h.status === "todo" || h.status === "doing");
@@ -137,6 +139,17 @@ export default async function LabPage() {
                 </li>
               ))}
             </ul>
+          )}
+          {olderSessions && (
+            <div className="mt-5 text-center">
+              <Link
+                href={`/lab?show=${limit + PAGE_SIZE}#sessions`}
+                scroll={false}
+                className="pixel-border-thin font-pixel text-base px-3 py-1 inline-block bg-paper hover:bg-cream"
+              >
+                {w.sessionsOlder}
+              </Link>
+            </div>
           )}
         </Panel>
       </div>

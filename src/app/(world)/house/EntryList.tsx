@@ -21,11 +21,14 @@ export function EntryList({
   entries,
   labels,
   filtered,
+  older,
 }: {
   entries: ListEntry[];
   labels: Record<EntryType, string>;
   /** A kind filter is active (changes the empty-state wording). */
   filtered: boolean;
+  /** Link to the same list with another page of older entries, or null when everything is shown. */
+  older: string | null;
 }) {
   const [tag, setTagState] = useState<string | null>(null);
 
@@ -60,6 +63,16 @@ export function EntryList({
   const allTags = useMemo(() => [...new Set(opened ?? [])].sort(), [opened]);
 
   const shown = tag ? entries.filter((e) => tagsById.get(e.id)?.includes(tag)) : entries;
+  // Keep the tag filter (it lives in the hash) when loading older pages; stay where you were.
+  const showOlder = older && (
+    <Link
+      href={older + (tag ? `#tag=${encodeURIComponent(tag)}` : "")}
+      scroll={false}
+      className={`${chip} inline-block bg-paper hover:bg-cream`}
+    >
+      Show older pages
+    </Link>
+  );
 
   return (
     <>
@@ -78,6 +91,12 @@ export function EntryList({
             </button>
           ))}
         </div>
+      )}
+
+      {tag && older && (
+        <p className="text-ink-soft mb-4">
+          Showing #{tag} in your newest {entries.length} pages. Older pages might have it too.
+        </p>
       )}
 
       {shown.length === 0 ? (
@@ -123,6 +142,8 @@ export function EntryList({
           })}
         </ul>
       )}
+
+      {showOlder && <div className="mt-6 text-center">{showOlder}</div>}
     </>
   );
 }

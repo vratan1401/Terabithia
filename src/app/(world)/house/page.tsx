@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PageHeader, PixelButton } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { prettyDate } from "@/lib/dates";
+import { PAGE_SIZE, pageLimit, pageOf } from "@/lib/paging";
 import { getProfile } from "@/lib/profile";
 import type { Entry, EntryType } from "@/lib/types";
 import { typeLabels } from "@/lib/wording";
@@ -9,8 +10,9 @@ import { EntryList, type ListEntry } from "./EntryList";
 
 const FILTER_KEYS: (EntryType | "all")[] = ["all", "journal", "letter", "reflection", "homework"];
 
-export default async function HousePage({ searchParams }: { searchParams: Promise<{ type?: string }> }) {
-  const { type } = await searchParams;
+export default async function HousePage({ searchParams }: { searchParams: Promise<{ type?: string; show?: string }> }) {
+  const { type, show } = await searchParams;
+  const limit = pageLimit(show);
   const supabase = await createClient();
 
   const labels = typeLabels((await getProfile()).guide_mode);
@@ -23,13 +25,15 @@ export default async function HousePage({ searchParams }: { searchParams: Promis
     // Jottings live in the pedestal book (/book), not the house.
     .neq("template", "jotting")
     .order("created_at", { ascending: false })
-    .limit(200);
+    .limit(limit + 1);
   const kind = type && FILTER_KEYS.includes(type as EntryType) && type !== "all" ? type : null;
   if (kind) query = query.eq("type", kind);
 
   const { data, error } = await query;
   if (error) throw error;
-  const entries: ListEntry[] = ((data ?? []) as Entry[]).map((e) => ({
+  const page = pageOf(data as Entry[] | null, limit);
+  const older = page.more ? `/house?${kind ? `type=${kind}&` : ""}show=${limit + PAGE_SIZE}` : null;
+  const entries: ListEntry[] = page.rows.map((e) => ({
     id: e.id,
     type: e.type,
     title: e.title,
@@ -73,7 +77,7 @@ export default async function HousePage({ searchParams }: { searchParams: Promis
         })}
       </div>
 
-      <EntryList entries={entries} labels={labels} filtered={kind !== null} />
+      <EntryList entries={entries} labels={labels} filtered={kind !== null} older={older} />
     </div>
   );
 }

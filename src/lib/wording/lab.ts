@@ -37,6 +37,7 @@ const THERAPIST = {
 
   sessionsTitle: "🗓️ Sessions",
   sessionsEmpty: "No sessions logged yet. Add one before or after your next appointment.",
+  sessionsOlder: "Show older sessions",
   session: "Session",
   sessionEmoji: "🗓️",
   sessionSaved: "Session notes saved. 🌱",
@@ -84,6 +85,7 @@ const SELF: LabWords = {
 
   sessionsTitle: "🪞 Reflection check-ins",
   sessionsEmpty: "No check-ins yet. Whenever you'd like to pause and reflect, start one here.",
+  sessionsOlder: "Show older check-ins",
   session: "Check-in",
   sessionEmoji: "🪞",
   sessionSaved: "Check-in saved. 🌱",
