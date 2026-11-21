@@ -1,0 +1,643 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`scene data > is unchanged (byte for byte) 1`] = `
+{
+  "archive": "b0e393e3417dfe6332a154cedb15ed148cb7ad58dcb785453079e78c098a1a99",
+  "backyard": "a1b9517f551284dc9e2a5ef1294f194dc331423a226c3f8534e2bdd724eff5c4",
+  "house": "6bfc79b604769575dfb7602cbc6b75f8d01af19c55ef1fc72dc92eb669cb0c0c",
+  "lab": "1e1bc0e04c3b53dc1f2d8b85c450fcf5d2c129e8e13478cfcbabdaf164536195",
+  "town": "849a339eac2c4242ee7f04b32a790d31890c5e411f7b29506fd936d955dfbf4a",
+}
+`;
+
+exports[`scene data > keeps the same warps, objects, zones, spawns and labels 1`] = `
+{
+  "archive": {
+    "indoor": true,
+    "interactables": [
+      {
+        "action": {
+          "kind": "say",
+          "lines": [
+            "Notebooks, oldest on the left. The first one has a doodle of a very determined snail.",
+          ],
+        },
+        "x": 1,
+        "y": 3,
+      },
+      {
+        "action": {
+          "kind": "say",
+          "lines": [
+            "Box after box, each one labelled with a month. Every page in here is yours.",
+          ],
+        },
+        "x": 10,
+        "y": 3,
+      },
+      {
+        "action": {
+          "href": "/archive",
+          "kind": "open",
+          "prompt": "Open the archive?",
+        },
+        "x": 5,
+        "y": 3,
+      },
+      {
+        "action": {
+          "kind": "say",
+          "lines": [
+            "A scroll titled "Index". It's very long. It's also very neat.",
+          ],
+        },
+        "x": 6,
+        "y": 3,
+      },
+      {
+        "action": {
+          "kind": "say",
+          "lines": [
+            "Letters, filed by date. Some sealed, some not. All safe.",
+          ],
+        },
+        "x": 2,
+        "y": 6,
+      },
+      {
+        "action": {
+          "kind": "say",
+          "lines": [
+            "A shelf of little wins, written down so they don't slip away.",
+          ],
+        },
+        "x": 9,
+        "y": 6,
+      },
+      {
+        "action": {
+          "kind": "say",
+          "lines": [
+            "Boxes stacked just so.",
+            "Pip: I alphabetised them. Then I un-alphabetised them. Then I re-alphabetised them.",
+          ],
+        },
+        "x": 4,
+        "y": 6,
+      },
+      {
+        "action": {
+          "kind": "say",
+          "lines": [
+            "An open box of old drafts. Nothing in here is wasted.",
+          ],
+        },
+        "x": 1,
+        "y": 7,
+      },
+    ],
+    "labels": [],
+    "lights": 1,
+    "name": "The Archive",
+    "size": [
+      12,
+      9,
+    ],
+    "spawn": {
+      "facing": "up",
+      "x": 6,
+      "y": 7,
+    },
+    "warps": [
+      {
+        "dir": "down",
+        "facing": "down",
+        "to": "town",
+        "toX": 8,
+        "toY": 27,
+        "x": 6,
+        "y": 8,
+      },
+    ],
+    "zones": [],
+  },
+  "backyard": {
+    "indoor": false,
+    "interactables": [
+      {
+        "action": {
+          "href": "/book",
+          "kind": "open",
+          "prompt": "Read the book on the pedestal?",
+        },
+        "x": 6,
+        "y": 4,
+      },
+      {
+        "action": {
+          "kind": "say",
+          "lines": [
+            "A good sitting stump. Pip has carved a tiny P into it.",
+          ],
+        },
+        "x": 4,
+        "y": 6,
+      },
+      {
+        "action": {
+          "kind": "say",
+          "lines": [
+            "This tree turns orange early every year. It likes to get a head start on cosy.",
+          ],
+        },
+        "x": 2,
+        "y": 6,
+      },
+    ],
+    "labels": [],
+    "lights": 3,
+    "name": "The Backyard",
+    "size": [
+      12,
+      10,
+    ],
+    "spawn": {
+      "facing": "up",
+      "x": 6,
+      "y": 7,
+    },
+    "warps": [
+      {
+        "dir": "down",
+        "facing": "down",
+        "to": "house",
+        "toX": 10,
+        "toY": 3,
+        "x": 6,
+        "y": 8,
+      },
+    ],
+    "zones": [],
+  },
+  "house": {
+    "indoor": true,
+    "interactables": [
+      {
+        "action": {
+          "kind": "say",
+          "lines": [
+            "Your bed. The blanket is exactly as rumpled as you left it.",
+            "Pip: Rest counts as doing something.",
+          ],
+        },
+        "x": 1,
+        "y": 4,
+      },
+      {
+        "action": {
+          "kind": "say",
+          "lines": [
+            "Old favourites, a few you keep meaning to start, and one you've read four times.",
+          ],
+        },
+        "x": 3,
+        "y": 3,
+      },
+      {
+        "action": {
+          "kind": "say",
+          "lines": [
+            "A nature show is on. Two sea otters are holding paws so they don't drift apart while they sleep.",
+            "Pip: Honestly? Relatable.",
+          ],
+        },
+        "x": 5,
+        "y": 3,
+      },
+      {
+        "action": {
+          "kind": "say",
+          "lines": [
+            "The sofa. It has a dent exactly your shape.",
+          ],
+        },
+        "x": 5,
+        "y": 6,
+      },
+      {
+        "action": {
+          "href": "/house",
+          "kind": "open",
+          "prompt": "Open your journal?",
+        },
+        "x": 8,
+        "y": 5,
+      },
+      {
+        "action": {
+          "kind": "say",
+          "lines": [
+            "A teapot, still a little warm. Pip insists it refills itself. Pip is probably right.",
+          ],
+        },
+        "x": 9,
+        "y": 5,
+      },
+      {
+        "action": {
+          "kind": "say",
+          "lines": [
+            "Your dresser. Third drawer down: the good socks.",
+          ],
+        },
+        "x": 1,
+        "y": 6,
+      },
+    ],
+    "labels": [],
+    "lights": 3,
+    "name": "My House",
+    "size": [
+      12,
+      9,
+    ],
+    "spawn": {
+      "facing": "up",
+      "x": 6,
+      "y": 7,
+    },
+    "warps": [
+      {
+        "dir": "up",
+        "facing": "up",
+        "to": "backyard",
+        "toX": 6,
+        "toY": 7,
+        "x": 10,
+        "y": 2,
+      },
+      {
+        "dir": "down",
+        "facing": "down",
+        "to": "town",
+        "toX": 8,
+        "toY": 12,
+        "x": 6,
+        "y": 8,
+      },
+    ],
+    "zones": [],
+  },
+  "lab": {
+    "indoor": true,
+    "interactables": [
+      {
+        "action": {
+          "href": "/lab#bring-up",
+          "kind": "open",
+          "prompt": "Look at the whiteboard?",
+        },
+        "x": 4,
+        "y": 2,
+      },
+      {
+        "action": {
+          "href": "/lab#bring-up",
+          "kind": "open",
+          "prompt": "Look at the whiteboard?",
+        },
+        "x": 5,
+        "y": 2,
+      },
+      {
+        "action": {
+          "href": "/lab#bring-up",
+          "kind": "open",
+          "prompt": "Look at the whiteboard?",
+        },
+        "x": 6,
+        "y": 2,
+      },
+      {
+        "action": {
+          "kind": "say",
+          "lines": [
+            "Binders labelled "Things that helped" and "Things that didn't (yet)".",
+          ],
+        },
+        "x": 1,
+        "y": 3,
+      },
+      {
+        "action": {
+          "kind": "say",
+          "lines": [
+            "Field guides: "Common Thoughts and Their Habitats", volumes one to four.",
+          ],
+        },
+        "x": 10,
+        "y": 3,
+      },
+      {
+        "action": {
+          "kind": "say",
+          "lines": [
+            "The flask goes blub... blub.",
+            "Pip: It's thinking. Give it a minute.",
+          ],
+        },
+        "x": 2,
+        "y": 5,
+      },
+      {
+        "action": {
+          "kind": "say",
+          "lines": [
+            "You peer into the scope. Up close, everything has more detail than you expected.",
+            "Pip: Feelings too, probably.",
+          ],
+        },
+        "x": 3,
+        "y": 5,
+      },
+      {
+        "action": {
+          "kind": "say",
+          "lines": [
+            "A rack of test tubes, each labelled in tidy handwriting: "maybe", "try again", "progress".",
+          ],
+        },
+        "x": 4,
+        "y": 5,
+      },
+      {
+        "action": {
+          "kind": "say",
+          "lines": [
+            "Jars of something that glows faintly. The label just says "patience".",
+          ],
+        },
+        "x": 7,
+        "y": 5,
+      },
+      {
+        "action": {
+          "kind": "say",
+          "lines": [
+            "Two bottles bubble gently, slightly out of sync. Mostly for atmosphere.",
+          ],
+        },
+        "x": 9,
+        "y": 5,
+      },
+      {
+        "action": {
+          "href": "/lab",
+          "kind": "open",
+          "prompt": "Open your session notes?",
+        },
+        "x": 8,
+        "y": 3,
+      },
+      {
+        "action": {
+          "href": "/lab",
+          "kind": "open",
+          "prompt": "Open your session notes?",
+        },
+        "x": 9,
+        "y": 3,
+      },
+      {
+        "action": {
+          "kind": "say",
+          "lines": [
+            "A green bottle marked "Do not shake". You don't shake it. Good call.",
+          ],
+        },
+        "x": 10,
+        "y": 7,
+      },
+    ],
+    "labels": [],
+    "lights": 2,
+    "name": "The Lab",
+    "size": [
+      12,
+      9,
+    ],
+    "spawn": {
+      "facing": "up",
+      "x": 6,
+      "y": 7,
+    },
+    "warps": [
+      {
+        "dir": "down",
+        "facing": "down",
+        "to": "town",
+        "toX": 34,
+        "toY": 12,
+        "x": 6,
+        "y": 8,
+      },
+    ],
+    "zones": [],
+  },
+  "town": {
+    "indoor": false,
+    "interactables": [
+      {
+        "action": {
+          "kind": "say",
+          "lines": [
+            "The door is locked. A note says: "Out on the water. Back with the tide."",
+            "Pip: The harbour master keeps odd hours. The dock is always open, though!",
+          ],
+        },
+        "x": 28,
+        "y": 29,
+      },
+      {
+        "action": {
+          "kind": "say",
+          "lines": [
+            "A bench with a little brass plate: "Rest here as long as you like."",
+          ],
+        },
+        "x": 22,
+        "y": 13,
+      },
+      {
+        "action": {
+          "kind": "say",
+          "lines": [
+            "A bench with a little brass plate: "Rest here as long as you like."",
+          ],
+        },
+        "x": 23,
+        "y": 13,
+      },
+      {
+        "action": {
+          "kind": "say",
+          "lines": [
+            "TERABITHIA TOWN",
+            "North-west: My House. North-east: The Lab.",
+            "South-west: the Archive. South: the Harbour and the dock.",
+          ],
+        },
+        "x": 19,
+        "y": 18,
+      },
+      {
+        "action": {
+          "kind": "say",
+          "lines": [
+            "MY HOUSE. Someone has tucked a pressed flower behind the sign. Pip denies everything.",
+          ],
+        },
+        "x": 12,
+        "y": 11,
+      },
+      {
+        "action": {
+          "kind": "say",
+          "lines": [
+            "THE LAB. A small sign under it: "Experiments in being kind to yourself."",
+          ],
+        },
+        "x": 35,
+        "y": 12,
+      },
+      {
+        "action": {
+          "kind": "say",
+          "lines": [
+            "THE ARCHIVE. Everything you've written, kept safe and dry.",
+          ],
+        },
+        "x": 7,
+        "y": 28,
+      },
+      {
+        "action": {
+          "kind": "say",
+          "lines": [
+            "LILY POND.",
+            "Pip: The frogs here are excellent listeners.",
+          ],
+        },
+        "x": 32,
+        "y": 21,
+      },
+      {
+        "action": {
+          "kind": "say",
+          "lines": [
+            "You sit for a moment. A frog sits too. Neither of you is in a hurry.",
+          ],
+        },
+        "x": 36,
+        "y": 26,
+      },
+      {
+        "action": {
+          "kind": "say",
+          "lines": [
+            "You sit for a moment. A frog sits too. Neither of you is in a hurry.",
+          ],
+        },
+        "x": 37,
+        "y": 26,
+      },
+      {
+        "action": {
+          "kind": "say",
+          "lines": [
+            "WILDFLOWER MEADOW.",
+            "Pip: Nobody planted these. They just showed up. Good for them.",
+          ],
+        },
+        "x": 22,
+        "y": 10,
+      },
+    ],
+    "labels": [
+      {
+        "text": "My House",
+        "x": 8,
+        "y": 5,
+      },
+      {
+        "text": "The Lab",
+        "x": 34,
+        "y": 5,
+      },
+      {
+        "text": "Archive",
+        "x": 8,
+        "y": 20,
+      },
+      {
+        "text": "The Harbour",
+        "x": 29,
+        "y": 23,
+      },
+    ],
+    "lights": 33,
+    "name": "Terabithia Town",
+    "size": [
+      46,
+      36,
+    ],
+    "spawn": {
+      "facing": "down",
+      "x": 22,
+      "y": 17,
+    },
+    "warps": [
+      {
+        "dir": "up",
+        "facing": "up",
+        "to": "house",
+        "toX": 6,
+        "toY": 7,
+        "x": 8,
+        "y": 11,
+      },
+      {
+        "dir": "up",
+        "facing": "up",
+        "to": "lab",
+        "toX": 6,
+        "toY": 7,
+        "x": 34,
+        "y": 11,
+      },
+      {
+        "dir": "up",
+        "facing": "up",
+        "to": "archive",
+        "toX": 6,
+        "toY": 7,
+        "x": 8,
+        "y": 26,
+      },
+    ],
+    "zones": [
+      {
+        "action": {
+          "href": "/harbour",
+          "kind": "open",
+          "prompt": "Check on your anchors?",
+        },
+        "h": 5,
+        "w": 2,
+        "x": 36,
+        "y": 31,
+      },
+    ],
+  },
+}
+`;

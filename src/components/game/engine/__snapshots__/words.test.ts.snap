@@ -1,0 +1,359 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`clock > greets by the hour 1`] = `
+[
+  "It's late. Be gentle with yourself tonight.",
+  "Good morning! The town is just waking up.",
+  "Good morning! The town is just waking up.",
+  "Good afternoon. Welcome back to Terabithia.",
+  "Good afternoon. Welcome back to Terabithia.",
+  "Good evening. The lanterns are on.",
+  "Good evening. The lanterns are on.",
+  "The stars are out. Nice of you to stop by.",
+]
+`;
+
+exports[`clock > tints by the hour 1`] = `
+[
+  {
+    "alpha": 0.5,
+    "lamps": true,
+    "rgb": [
+      16,
+      24,
+      72,
+    ],
+  },
+  {
+    "alpha": 0.12,
+    "lamps": false,
+    "rgb": [
+      255,
+      170,
+      140,
+    ],
+  },
+  null,
+  null,
+  {
+    "alpha": 0.16,
+    "lamps": false,
+    "rgb": [
+      255,
+      140,
+      60,
+    ],
+  },
+  {
+    "alpha": 0.32,
+    "lamps": true,
+    "rgb": [
+      70,
+      50,
+      130,
+    ],
+  },
+  {
+    "alpha": 0.5,
+    "lamps": true,
+    "rgb": [
+      16,
+      24,
+      72,
+    ],
+  },
+  {
+    "alpha": 0.5,
+    "lamps": true,
+    "rgb": [
+      16,
+      24,
+      72,
+    ],
+  },
+]
+`;
+
+exports[`menu > is the same in every mode and theme 1`] = `
+{
+  "selfNight": [
+    {
+      "emoji": "🏠",
+      "href": "/house",
+      "id": "house",
+      "label": "My House",
+    },
+    {
+      "emoji": "🪞",
+      "href": "/lab",
+      "id": "lab",
+      "label": "Reflections",
+    },
+    {
+      "emoji": "⚓",
+      "href": "/harbour",
+      "id": "harbour",
+      "label": "Harbour",
+    },
+    {
+      "emoji": "💾",
+      "href": "/archive",
+      "id": "archive",
+      "label": "Archive",
+    },
+    {
+      "emoji": "📖",
+      "href": "/book",
+      "id": "book",
+      "label": "Book",
+    },
+    {
+      "emoji": "🐾",
+      "href": "/settings#companion",
+      "id": "companion",
+      "label": "Companion",
+    },
+    {
+      "emoji": "⚙️",
+      "href": "/settings",
+      "id": "options",
+      "label": "Options",
+    },
+    {
+      "emoji": "☀️",
+      "href": null,
+      "id": "theme",
+      "label": "Day",
+    },
+    {
+      "emoji": "💤",
+      "href": null,
+      "id": "rest",
+      "label": "Rest",
+    },
+  ],
+  "therapistDay": [
+    {
+      "emoji": "🏠",
+      "href": "/house",
+      "id": "house",
+      "label": "My House",
+    },
+    {
+      "emoji": "🔬",
+      "href": "/lab",
+      "id": "lab",
+      "label": "Lab",
+    },
+    {
+      "emoji": "⚓",
+      "href": "/harbour",
+      "id": "harbour",
+      "label": "Harbour",
+    },
+    {
+      "emoji": "💾",
+      "href": "/archive",
+      "id": "archive",
+      "label": "Archive",
+    },
+    {
+      "emoji": "📖",
+      "href": "/book",
+      "id": "book",
+      "label": "Book",
+    },
+    {
+      "emoji": "🐾",
+      "href": "/settings#companion",
+      "id": "companion",
+      "label": "Companion",
+    },
+    {
+      "emoji": "⚙️",
+      "href": "/settings",
+      "id": "options",
+      "label": "Options",
+    },
+    {
+      "emoji": "🌙",
+      "href": null,
+      "id": "theme",
+      "label": "Night",
+    },
+    {
+      "emoji": "💤",
+      "href": null,
+      "id": "rest",
+      "label": "Rest",
+    },
+  ],
+}
+`;
+
+exports[`welcome walk > says the same things 1`] = `
+{
+  "character": {
+    "lines": [
+      "First, how would you like to look?",
+    ],
+    "options": [
+      "Girl",
+      "Boy",
+      "Decide later",
+    ],
+  },
+  "controls": [
+    "Walk with the arrow keys or W A S D, or just click where you'd like to go.",
+    "To go inside, walk into a door and keep holding the direction.",
+    "To look at something, face it and press Enter, Space or Z.",
+    "Press Esc or M any time for the menu. It can take you straight anywhere, so walking is optional.",
+    "Let me show you the town.",
+  ],
+  "controlsTouch": [
+    "Tap anywhere to walk there. Tap a door to go in, or a thing to look at it.",
+    "There's a pad in the corner too, if you'd rather steer.",
+    "To go inside, walk into a door and keep holding the direction.",
+    "To look at something, face it and tap A.",
+    "Tap ☰ at the top any time for the menu. It can take you straight anywhere, so walking is optional.",
+    "Let me show you the town.",
+  ],
+  "extras": [
+    "Two more things.",
+    "On a heavy day, plain mode in Options switches off the game bits and gives you a simple menu.",
+    "And when you're done for the day, choose Rest in the menu to sign out.",
+  ],
+  "farewell": [
+    "That's the whole town. There's no wrong way to be here.",
+    "If you'd like a first step, the journal on the table at home is a nice place to start. Or just wander.",
+  ],
+  "hello": [
+    "Oh! Hello. You made it. I'm Pip.",
+    "This is Terabithia. It's a quiet little town that's just for you.",
+    "Everything you write here is private. Only you can see it.",
+    "Want me to show you around? It takes about a minute.",
+  ],
+  "helloOptions": [
+    "Show me around",
+    "I'll explore on my own",
+  ],
+  "mode": {
+    "lines": [
+      "Some folks come here alongside therapy. Some come on their own. Both are perfect.",
+      "How about you?",
+    ],
+    "options": [
+      "With a therapist",
+      "On my own",
+      "Not sure yet",
+    ],
+  },
+  "pet": {
+    "lines": [
+      "Would you like a companion to follow you around?",
+    ],
+    "named": "You can give them a name (and pick their colours) under Companion in the menu.",
+    "options": [
+      "A cat",
+      "A dog",
+      "Just me",
+    ],
+  },
+  "resume": [
+    "Oh, hello again!",
+    "We didn't quite finish our walk last time. Shall we pick it up?",
+  ],
+  "saveFailed": "Hmm, I couldn't save that just now. You can set it in Options later.",
+  "skipped": [
+    "Of course. Wander wherever you like.",
+    "If you ever want the tour, it's in Options. Press Esc or M for the menu.",
+  ],
+  "stops": [
+    {
+      "id": "house",
+      "lines": {
+        "self": [
+          "This is your house. Your journal and letters live here, including letters you never have to send.",
+          "Out the back door, a book on a pedestal holds the chapters of your story.",
+        ],
+        "therapist": [
+          "This is your house. Your journal and letters live here, including letters you never have to send.",
+          "Out the back door, a book on a pedestal holds the chapters of your story.",
+        ],
+      },
+      "name": "My House",
+      "x": 8,
+      "y": 9,
+    },
+    {
+      "id": "lab",
+      "lines": {
+        "self": [
+          "This is the Lab, your quiet place for reflection.",
+          "Reflection check-ins, things you're practising, and things to think about all live here.",
+        ],
+        "therapist": [
+          "This is the Lab. Session notes and homework live here.",
+          "There's a whiteboard inside for things you'd like to bring up next time.",
+        ],
+      },
+      "name": "The Lab",
+      "x": 34,
+      "y": 9,
+    },
+    {
+      "id": "harbour",
+      "lines": {
+        "self": [
+          "Down by the water is the Harbour. Your anchors are moored here: the little things that steady you.",
+          "Stand on the dock to check in on them. "Not today" is always a fine answer.",
+        ],
+        "therapist": [
+          "Down by the water is the Harbour. Your anchors are moored here: the little things that steady you.",
+          "Stand on the dock to check in on them. "Not today" is always a fine answer.",
+        ],
+      },
+      "name": "The Harbour",
+      "x": 33,
+      "y": 29,
+    },
+    {
+      "id": "archive",
+      "lines": {
+        "self": [
+          "And this is the Archive. Everything you write is kept here, ready to download any time.",
+          "Your words are yours to keep.",
+        ],
+        "therapist": [
+          "And this is the Archive. Everything you write is kept here, ready to download any time.",
+          "Your words are yours to keep.",
+        ],
+      },
+      "name": "Archive",
+      "x": 8,
+      "y": 24,
+    },
+  ],
+}
+`;
+
+exports[`welcome walk > welcome back reads the gap 1`] = `
+[
+  [
+    "Oh! You're back. The town kept your spot warm.",
+    "It's been about 2 weeks. Nothing here needs catching up on. Start wherever feels right.",
+  ],
+  [
+    "Oh! You're back. The town kept your spot warm.",
+    "It's been about 2 weeks. Nothing here needs catching up on. Start wherever feels right.",
+  ],
+  [
+    "Oh! You're back. The town kept your spot warm.",
+    "It's been about 8 weeks. Nothing here needs catching up on. Start wherever feels right.",
+  ],
+  [
+    "Oh! You're back. The town kept your spot warm.",
+    "It's been a good while. Nothing here needs catching up on. Start wherever feels right.",
+  ],
+]
+`;

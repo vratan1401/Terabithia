@@ -44,3 +44,4 @@ next-env.d.ts
 
 # production secrets file
 production.env
+scripts/e2e/.out/
