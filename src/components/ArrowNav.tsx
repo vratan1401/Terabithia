@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import type { Dir } from "@/components/game/types";
 
 // Arrow-key navigation for the app pages, like moving a cursor in an old handheld menu.
 // Arrows move focus to the nearest control in that direction (by on-screen position);
@@ -17,7 +18,6 @@ const FOCUSABLE = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(",");
 
-type Dir = "up" | "down" | "left" | "right";
 const KEYS: Record<string, Dir> = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
 
 /** Fields where arrow keys belong to the field itself (caret, value, options). */

@@ -2,7 +2,9 @@
 // Pure drawing helpers (no React, no DOM lookups) shared by the town and the /settings previews.
 // Every sprite is a grid of characters; each character maps to a colour ('.' is transparent).
 
-export type Dir = "down" | "up" | "left" | "right";
+import type { Dir } from "@/components/game/types";
+
+export type { Dir };
 export type Gender = "girl" | "boy" | null;
 export type Species = "cat" | "dog";
 export type Coat = { key: string; base: string; accent: string; belly: string };
