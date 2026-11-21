@@ -1,3 +1,5 @@
+// Server side: who's signed in and their lock (public material only).
+
 import { createClient } from "@/lib/supabase/server";
 import { fetchVault, type VaultRow } from "./row";
 

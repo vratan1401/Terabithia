@@ -1,5 +1,7 @@
 "use server";
 
+// Server Actions for the Lab: sessions, homework (and starting its writing), things to bring up.
+
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { softDelete } from "@/lib/db";

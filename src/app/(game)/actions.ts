@@ -1,5 +1,7 @@
 "use server";
 
+// Server Actions for the world at /: Pip's welcome-walk choices, finishing the walk, and the daily visit mark.
+
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/supabase/server";

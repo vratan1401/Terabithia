@@ -51,6 +51,7 @@ try {
   await form().evaluate((f) => f.requestSubmit());
   await page.waitForURL(/\/house\/[0-9a-f-]{36}/); await page.waitForLoadState("networkidle");
   const entryUrl = page.url().split("?")[0].replace(BASE, "");
+  if (!/^\/house\/[0-9a-f-]{36}$/.test(entryUrl)) throw new Error(`saved page URL looks wrong: ${page.url()}`);
   check(results, "saving removes the draft", await until(async () => (await drafts()).length === 0));
   await visit("/house/new");
   check(results, "new-page form is clean after saving", !(await banner().isVisible()) && (await val("body")) === "");

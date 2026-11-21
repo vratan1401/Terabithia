@@ -13,7 +13,7 @@ export type Route = {
   then: { kind: "none" } | { kind: "warp"; dir: Dir } | { kind: "look"; at: Tile | null };
 };
 
-export const dirTo = (a: Tile, b: Tile): Dir | null =>
+const dirTo = (a: Tile, b: Tile): Dir | null =>
   b.x > a.x ? "right" : b.x < a.x ? "left" : b.y > a.y ? "down" : b.y < a.y ? "up" : null;
 
 /**

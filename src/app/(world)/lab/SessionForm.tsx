@@ -1,3 +1,5 @@
+// Create/edit a session (a reflection check-in when self-guided). Notes are encrypted in the browser.
+
 import { SaveButton } from "@/components/SaveButton";
 import { SealedForm } from "@/components/vault/SealedForm";
 import { seal } from "@/components/vault/seal";

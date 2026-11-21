@@ -1,5 +1,7 @@
 "use server";
 
+// Server Actions for Settings (Me): play mode, character, companion, options. The lock has its own (app/vault).
+
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/supabase/server";

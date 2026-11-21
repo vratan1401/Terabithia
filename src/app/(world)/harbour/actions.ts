@@ -1,5 +1,7 @@
 "use server";
 
+// Server Actions for the Harbour: anchors and their daily check-ins.
+
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { softDelete } from "@/lib/db";

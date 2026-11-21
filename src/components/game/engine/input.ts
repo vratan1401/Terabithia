@@ -10,14 +10,14 @@ import { free, type Engine, type UiFlags } from "./state";
 import type { Viewport } from "./viewport";
 
 /** Is something editable focused? Then the game leaves the keyboard alone. */
-export function typingSomewhere() {
+function typingSomewhere() {
   const el = document.activeElement as HTMLElement | null;
   if (!el || el === document.body) return false;
   const tag = el.tagName;
   return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el.isContentEditable;
 }
 /** A focused link/button should get its own Enter/Space. */
-export function onNativeControl() {
+function onNativeControl() {
   const tag = document.activeElement?.tagName;
   return tag === "A" || tag === "BUTTON" || tag === "SUMMARY";
 }

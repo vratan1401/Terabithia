@@ -1,3 +1,5 @@
+// Keeps the Supabase session fresh on every request and sends signed-out visitors to /login.
+
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 

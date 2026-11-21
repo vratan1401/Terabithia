@@ -1,5 +1,7 @@
 "use server";
 
+// Server Actions for the house: create, edit and put away pages. Encrypted fields arrive as ciphertext.
+
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { softDelete } from "@/lib/db";

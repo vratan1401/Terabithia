@@ -1,5 +1,7 @@
 "use client";
 
+// Supabase client for the browser (acts as the signed-in user, RLS applies).
+
 import { createBrowserClient } from "@supabase/ssr";
 
 export function createClient() {

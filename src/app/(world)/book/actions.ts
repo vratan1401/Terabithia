@@ -1,5 +1,7 @@
 "use server";
 
+// Server Actions for the Book: chapters (begin, edit, close, reopen, put away) and their jottings.
+
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { softDelete } from "@/lib/db";

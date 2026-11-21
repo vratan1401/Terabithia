@@ -1,3 +1,5 @@
+// Dates in IST (Asia/Kolkata), where "today" is computed for the user, not in server UTC.
+
 const TZ = "Asia/Kolkata";
 
 /** Today's date in IST as YYYY-MM-DD. */

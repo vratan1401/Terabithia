@@ -1,3 +1,5 @@
+// The signed-in user's profile (look, companion, modes), with defaults for a brand-new visitor.
+
 import { createClient } from "@/lib/supabase/server";
 import type { GuideMode, Profile } from "./types";
 
