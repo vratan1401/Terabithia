@@ -18,6 +18,7 @@ export function PlainHome({
   needsCharacter,
   welcome,
   awayDays,
+  isGuest = false,
 }: {
   selfGuided: boolean;
   counts: Counts;
@@ -25,6 +26,7 @@ export function PlainHome({
   /** First visit (or asked to replay): show the welcome card instead of the usual hello. */
   welcome: boolean;
   awayDays: number | null;
+  isGuest?: boolean;
 }) {
   const entries = menuEntries(selfGuided);
   const places = entries.filter((e) => e.href && e.id !== "companion" && e.id !== "options");
@@ -94,7 +96,11 @@ export function PlainHome({
         <ThemeToggle className={buttonClass("lavender")} />
         <form action="/auth/signout" method="post">
           <ConfirmSubmit
-            message="Rest for now? This will log you out. You can come back any time with a new sign-in link."
+            message={
+              isGuest
+                ? "Leave this guest session? Your temporary trial town won't be saved once you log out."
+                : "Rest for now? This will log you out. You can come back any time with a new sign-in link."
+            }
             className="cursor-pointer px-2 py-1 font-pixel text-base text-ink-soft hover:text-ink"
           >
             💤 Rest

@@ -4,9 +4,11 @@
 // these actions check shapes and prefixes, never content. See docs/ENCRYPTION.md.
 
 import { revalidatePath } from "next/cache";
+import { daysAgoIST, todayIST } from "@/lib/dates";
 import { requireUser } from "@/lib/supabase/server";
 import type { KdfParams, VaultRecord } from "@/lib/vault/crypto";
-import { SEALED_TABLES, isSealed, isStorable, sealedArraysOf, sealedColumnsOf } from "@/lib/vault/fields";
+import { SEALED_TABLES, isSealed, isStorable, sealedArraysOf, sealedColumnsOf, sealedMax } from "@/lib/vault/fields";
+import type { GuestSeedPayload } from "@/lib/vault/guestSeed";
 
 const B64U = /^[A-Za-z0-9_-]+$/;
 const b64u = (v: unknown, min: number, max: number): v is string =>
@@ -175,6 +177,137 @@ export async function finishSealing(vaultId: string): Promise<{ remaining: numbe
   if (error) throw error;
   revalidatePath("/", "layout");
   return { remaining: 0 };
+}
+
+function checkSealed(value: unknown, maxChars: number, label: string, required = true): string {
+  if (typeof value !== "string" || !isStorable(value) || value.length > sealedMax(maxChars)) {
+    throw new Error(`Invalid ciphertext for ${label}`);
+  }
+  if (required && !isSealed(value)) throw new Error(`${label} is required`);
+  return value;
+}
+
+function checkSealedOpt(value: unknown, maxChars: number, label: string): string | null {
+  if (value === null || value === "") return null;
+  return checkSealed(value, maxChars, label, true);
+}
+
+function checkSealedTagList(value: unknown): string[] {
+  if (!Array.isArray(value) || value.length > 20) throw new Error("Invalid tags");
+  return value.map((t) => checkSealed(t, 40, "tag", true));
+}
+
+/**
+ * Populate a starter world for an anonymous guest account.
+ * All free-text values arrive encrypted from the browser; the server only checks ciphertext shape.
+ */
+export async function seedGuestWorld(vaultId: string, payload: GuestSeedPayload) {
+  const { supabase, user } = await requireUser();
+  if (!user.is_anonymous) throw new Error("Guest seeding is only for anonymous trial sessions");
+
+  const { data: vault, error: vErr } = await supabase
+    .from("vaults")
+    .select("id,sealed_at")
+    .eq("id", vaultId)
+    .is("deleted_at", null)
+    .maybeSingle();
+  if (vErr) throw vErr;
+  if (!vault) throw new Error("Lock not found");
+  if (vault.sealed_at) return;
+
+  // Idempotent: if any sample/user rows already exist, just finish sealing.
+  const { count: existing } = await supabase
+    .from("chapters")
+    .select("id", { count: "exact", head: true })
+    .is("deleted_at", null);
+  if ((existing ?? 0) === 0) {
+    const startDate = daysAgoIST(6);
+    const { data: chapter, error: chErr } = await supabase
+      .from("chapters")
+      .insert({
+        title: checkSealed(payload.chapter.title, 200, "chapter.title"),
+        notes: checkSealedOpt(payload.chapter.notes, 100_000, "chapter.notes"),
+        start_date: startDate,
+      })
+      .select("id")
+      .single();
+    if (chErr) throw chErr;
+
+    const { data: session, error: sErr } = await supabase
+      .from("sessions")
+      .insert({
+        chapter_id: chapter.id,
+        date: daysAgoIST(3),
+        number: 1,
+        format: payload.session.format === "in_person" ? "in_person" : "online",
+        prep_notes: checkSealedOpt(payload.session.prep_notes, 100_000, "session.prep_notes"),
+        takeaways: checkSealedOpt(payload.session.takeaways, 100_000, "session.takeaways"),
+        mood_before: Number.isInteger(payload.session.mood_before) ? payload.session.mood_before : 2,
+        mood_after: Number.isInteger(payload.session.mood_after) ? payload.session.mood_after : 4,
+      })
+      .select("id")
+      .single();
+    if (sErr) throw sErr;
+
+    const entryRows = payload.entries.slice(0, 5).map((e) => ({
+      chapter_id: chapter.id,
+      type: e.type === "letter" ? "letter" : "journal",
+      template: e.template === "jotting" ? "jotting" : "freeform",
+      title: checkSealedOpt(e.title, 200, "entry.title"),
+      to_whom: e.type === "letter" ? checkSealedOpt(e.to_whom, 200, "entry.to_whom") : null,
+      body: checkSealed(e.body, 200_000, "entry.body", false),
+      tags: checkSealedTagList(e.tags),
+    }));
+    if (entryRows.length > 0) {
+      const { error: eErr } = await supabase.from("entries").insert(entryRows);
+      if (eErr) throw eErr;
+    }
+
+    const { error: hwErr } = await supabase.from("homework").insert({
+      session_id: session.id,
+      title: checkSealed(payload.homework.title, 200, "homework.title"),
+      instructions: checkSealedOpt(payload.homework.instructions, 100_000, "homework.instructions"),
+      status: "doing",
+      discuss_next_session: Boolean(payload.homework.discuss_next_session),
+    });
+    if (hwErr) throw hwErr;
+
+    const { error: buErr } = await supabase.from("bring_up").insert({
+      text: checkSealed(payload.bringUp.text, 1000, "bring_up.text"),
+    });
+    if (buErr) throw buErr;
+
+    for (const a of payload.anchors.slice(0, 5)) {
+      const { data: anchor, error: aErr } = await supabase
+        .from("anchors")
+        .insert({
+          emoji: a.emoji.slice(0, 16),
+          name: checkSealed(a.name, 100, "anchor.name"),
+          why: checkSealedOpt(a.why, 2000, "anchor.why"),
+          cadence: a.cadence === "as_needed" ? "as_needed" : "daily",
+          source: "self",
+          status: "active",
+          started_at: daysAgoIST(10),
+        })
+        .select("id")
+        .single();
+      if (aErr) throw aErr;
+
+      if (a.logs.length > 0) {
+        const logRows = a.logs.slice(0, 7).map((l) => ({
+          anchor_id: anchor.id,
+          date: l.daysAgo === 0 ? todayIST() : daysAgoIST(Math.max(1, Math.min(30, l.daysAgo))),
+          result: l.result === "partly" || l.result === "not_today" ? l.result : "done",
+          note: checkSealedOpt(l.note, 2000, "anchor_log.note"),
+        }));
+        const { error: lErr } = await supabase.from("anchor_logs").insert(logRows);
+        if (lErr) throw lErr;
+      }
+    }
+  }
+
+  const { remaining } = await finishSealing(vaultId);
+  if (remaining > 0) throw new Error("Guest world still has unsealed values");
 }
 
 /**

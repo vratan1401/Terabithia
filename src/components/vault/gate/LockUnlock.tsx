@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FarmOverlay } from "@/components/SaveButton";
-import { Field, PixelButton, TextInput } from "@/components/ui";
+import { DialogBox, Field, PixelButton, TextInput } from "@/components/ui";
 import { WrongSecretError, rewrapWithPhrase, unlockWithPhrase, unlockWithRecovery } from "@/lib/vault/crypto";
 import { clearAllDrafts } from "@/lib/vault/drafts";
 import { liveVault } from "@/lib/vault/live";
@@ -14,7 +14,15 @@ import { startOver, updateVaultPhrase } from "@/app/vault/actions";
 import type { GateVault } from "../VaultGate";
 import { PhrasePair, RememberBox, Screen, phraseProblem } from "./parts";
 
-export function LockUnlock({ userId, vault: fromServer }: { userId: string; vault: GateVault }) {
+export function LockUnlock({
+  userId,
+  vault: fromServer,
+  isGuest = false,
+}: {
+  userId: string;
+  vault: GateVault;
+  isGuest?: boolean;
+}) {
   const router = useRouter();
   const [vault, setVault] = useState(fromServer);
   useEffect(() => setVault(fromServer), [fromServer]);
@@ -105,6 +113,39 @@ export function LockUnlock({ userId, vault: fromServer }: { userId: string; vaul
     } finally {
       setBusy(null);
     }
+  }
+
+  async function resetGuest() {
+    setMsg("");
+    setBusy("Preparing a fresh guest town…");
+    try {
+      await startOver("START OVER");
+      await forgetDevice();
+      clearAllDrafts(userId);
+      router.refresh();
+    } catch {
+      setMsg("Couldn't reset the guest town. Please try again.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  if (isGuest) {
+    return (
+      <Screen>
+        {busy && <FarmOverlay label={busy} />}
+        <DialogBox speaker="Pip" showArrow={false}>
+          This guest town&apos;s browser key isn&apos;t on this device any more, so its locked pages can&apos;t be
+          reopened. You can start a fresh guest town right away.
+        </DialogBox>
+        <div className="pixel-border bg-paper p-6 space-y-4">
+          {msg && <p className="text-pink-deep">{msg}</p>}
+          <PixelButton type="button" className="w-full" disabled={!!busy} onClick={resetGuest}>
+            Start a fresh guest town
+          </PixelButton>
+        </div>
+      </Screen>
+    );
   }
 
   return (

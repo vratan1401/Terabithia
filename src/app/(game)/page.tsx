@@ -9,7 +9,8 @@ import { createClient } from "@/lib/supabase/server";
 export default async function WorldPage({ searchParams }: { searchParams: Promise<{ welcome?: string }> }) {
   const { welcome: replay } = await searchParams;
   const supabase = await createClient();
-  const [profile, { count: openHomework }, { count: activeAnchors }] = await Promise.all([
+  const [{ data: { user } }, profile, { count: openHomework }, { count: activeAnchors }] = await Promise.all([
+    supabase.auth.getUser(),
     getProfile(),
     supabase
       .from("homework")
@@ -22,6 +23,7 @@ export default async function WorldPage({ searchParams }: { searchParams: Promis
       .is("deleted_at", null)
       .eq("status", "active"),
   ]);
+  const isGuest = Boolean(user?.is_anonymous);
   const selfGuided = isSelfGuided(profile.guide_mode);
   const counts = { anchors: activeAnchors ?? 0, homework: openHomework ?? 0 };
   const needsCharacter = !profile.character_gender;
@@ -40,6 +42,7 @@ export default async function WorldPage({ searchParams }: { searchParams: Promis
           needsCharacter={needsCharacter}
           welcome={welcome !== null}
           awayDays={awayDays}
+          isGuest={isGuest}
         />
       </>
     );
@@ -63,6 +66,7 @@ export default async function WorldPage({ searchParams }: { searchParams: Promis
       needsCharacter={needsCharacter}
       welcome={welcome}
       awayDays={awayDays}
+      isGuest={isGuest}
     />
     </>
   );

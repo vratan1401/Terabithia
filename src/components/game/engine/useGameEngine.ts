@@ -36,13 +36,15 @@ export type GameProps = {
   welcome: WelcomeMode;
   /** Days since the last visit (IST), or null if unknown/first visit. */
   awayDays: number | null;
+  isGuest?: boolean;
 };
 
 type OpenDialog = { key: number; spec: DialogSpec; href?: string; resolve?: (choice: number) => void };
 
 const REST_LINES = ["Resting will log you out. You can come back any time with a new sign-in link.", "Log out and rest for now?"];
+const GUEST_REST_LINES = ["Leaving ends this temporary guest session.", "Log out and return to the gate?"];
 
-export function useGameEngine({ gender, pet, selfGuided, counts, needsCharacter, welcome, awayDays }: GameProps) {
+export function useGameEngine({ gender, pet, selfGuided, counts, needsCharacter, welcome, awayDays, isGuest = false }: GameProps) {
   const router = useRouter();
   const rootRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -109,11 +111,11 @@ export function useGameEngine({ gender, pet, selfGuided, counts, needsCharacter,
       if (e.id === "theme") setNight(!isNight());
       else if (e.href) api.current?.go(e.href);
       else
-        openDialog({ speaker: "Pip", lines: REST_LINES, choice: true }, undefined, (i) => {
+        openDialog({ speaker: "Pip", lines: isGuest ? GUEST_REST_LINES : REST_LINES, choice: true }, undefined, (i) => {
           if (i === 0) api.current?.rest();
         });
     },
-    [toggleMenu, openDialog],
+    [toggleMenu, openDialog, isGuest],
   );
 
   useEffect(() => {

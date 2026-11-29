@@ -13,7 +13,7 @@ import { updateVaultPhrase, updateVaultRecovery } from "@/app/vault/actions";
 type Mode = null | "phrase" | "recovery";
 
 /** Settings → Your lock: change the phrase, get a new recovery key, lock now. */
-export function LockSettings({ vault: fromServer }: { vault: GateVault }) {
+export function LockSettings({ vault: fromServer, isGuest = false }: { vault: GateVault; isGuest?: boolean }) {
   const router = useRouter();
   // Our own copy, updated the moment a change is saved; each change also re-reads the live lock first
   // (it may have changed since the page was rendered, e.g. a new phrase set with the recovery key).
@@ -139,6 +139,20 @@ export function LockSettings({ vault: fromServer }: { vault: GateVault }) {
       />
     </Field>
   );
+
+  if (isGuest) {
+    return (
+      <div className="space-y-3">
+        <p className="text-ink-soft">
+          Your guest session uses an automatic browser-only trial lock: everything you write is still encrypted with
+          AES-256-GCM before it leaves this tab.
+        </p>
+        <p className="text-ink-soft">
+          Custom unlock phrases and recovery keys are for invite-only accounts.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-5">

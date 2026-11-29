@@ -7,7 +7,7 @@ import { FarmOverlay } from "@/components/SaveButton";
 import { forgetDevice } from "@/lib/vault/store";
 import { DialogBox, Field, PixelButton, TextInput } from "@/components/ui";
 
-type State = "idle" | "sending" | "sent" | "verifying";
+type State = "idle" | "sending" | "sent" | "verifying" | "guest";
 
 function sendErrorMessage(error: { status?: number; code?: string; message: string }): string {
   const code = error.code ?? "";
@@ -21,6 +21,17 @@ function sendErrorMessage(error: { status?: number; code?: string; message: stri
     return "Hmm, that email isn't invited to Terabithia yet.";
   }
   return "Hmm, that didn't work. Please try again in a moment.";
+}
+
+function guestErrorMessage(error: { status?: number; code?: string; message: string }): string {
+  const code = error.code ?? "";
+  if (code === "anonymous_provider_disabled" || /anonymous sign-ins are disabled/i.test(error.message)) {
+    return "Guest visits aren't turned on yet. Ask the owner for an invite, or try again soon.";
+  }
+  if (error.status === 429 || code.includes("rate_limit")) {
+    return "Lots of visitors dropped by just now. Please try again in a moment.";
+  }
+  return "Couldn't open a guest town right now. Please try again in a moment.";
 }
 
 export default function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
@@ -70,7 +81,19 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ er
     }
   }
 
-  const busy = state === "sending" || state === "verifying";
+  async function enterAsGuest() {
+    setState("guest");
+    setMsg("");
+    const { error } = await createClient().auth.signInAnonymously();
+    if (error) {
+      setState("idle");
+      setMsg(guestErrorMessage(error));
+    } else {
+      window.location.assign("/");
+    }
+  }
+
+  const busy = state === "sending" || state === "verifying" || state === "guest";
 
   return (
     <main className="min-h-screen flex items-center justify-center px-4">
@@ -117,25 +140,48 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ er
             </form>
           </div>
         ) : (
-          <form onSubmit={sendLink} className="pixel-border bg-paper p-6 space-y-5">
-            <p className="font-pixel text-lg">Who goes there?</p>
-            <Field label="Email">
-              <TextInput
-                type="email"
-                required
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
-              />
-            </Field>
-            {msg && <p className="text-pink-deep">{msg}</p>}
-            <PixelButton type="submit" disabled={busy} aria-busy={busy} className="w-full">
-              {state === "sending" ? "Sending…" : "Send me a magic link"}
-            </PixelButton>
-          </form>
+          <div className="space-y-6">
+            <form onSubmit={sendLink} className="pixel-border bg-paper p-6 space-y-5">
+              <p className="font-pixel text-lg">Who goes there?</p>
+              <Field label="Email">
+                <TextInput
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@example.com"
+                />
+              </Field>
+              {msg && <p className="text-pink-deep">{msg}</p>}
+              <PixelButton type="submit" disabled={busy} aria-busy={busy} className="w-full">
+                {state === "sending" ? "Sending…" : "Send me a magic link"}
+              </PixelButton>
+            </form>
+
+            <div className="pixel-border-thin bg-cream p-5 space-y-3">
+              <p className="font-pixel text-base">Just visiting to look around?</p>
+              <p className="text-sm text-ink-soft">
+                Open a temporary guest town with sample entries — no email needed. Full accounts stay invite-only.
+              </p>
+              <PixelButton
+                type="button"
+                tone="mint"
+                disabled={busy}
+                aria-busy={state === "guest"}
+                onClick={enterAsGuest}
+                className="w-full"
+              >
+                {state === "guest" ? "Opening guest town…" : "Try a live demo (guest)"}
+              </PixelButton>
+            </div>
+          </div>
         )}
-        {busy && <FarmOverlay label={state === "sending" ? "Sending…" : "Opening the gate…"} />}
+        {busy && (
+          <FarmOverlay
+            label={state === "sending" ? "Sending…" : state === "guest" ? "Opening guest town…" : "Opening the gate…"}
+          />
+        )}
       </div>
     </main>
   );

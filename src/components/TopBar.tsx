@@ -10,7 +10,7 @@ const linkCls = "font-pixel text-base px-1 sm:px-3 lg:px-2 py-1.5 hover:bg-butte
 /** Words beside the emoji: hidden below laptop width (the emoji + aria-label carry it). */
 const word = "hidden lg:inline";
 
-export function TopBar({ selfGuided }: { selfGuided: boolean }) {
+export function TopBar({ selfGuided, isGuest = false }: { selfGuided: boolean; isGuest?: boolean }) {
   return (
     <nav aria-label="Places" className="bg-paper pixel-border-thin sticky top-0 z-20">
       <div className="max-w-5xl mx-auto px-2 sm:px-4 py-2 flex items-center gap-0.5 sm:gap-2 lg:gap-1 overflow-x-auto">
@@ -44,7 +44,11 @@ export function TopBar({ selfGuided }: { selfGuided: boolean }) {
           <ConfirmSubmit
             aria-label="Leave (log out)"
             title="Leave (log out)"
-            message="Leave for now? This will log you out. You can come back any time with a new sign-in link."
+            message={
+              isGuest
+                ? "Leave this guest session? Your temporary trial town won't be saved once you log out."
+                : "Leave for now? This will log you out. You can come back any time with a new sign-in link."
+            }
             className="font-pixel text-base text-ink-soft hover:text-ink px-2 sm:px-3 lg:px-2 py-1.5 cursor-pointer"
           >
             <span aria-hidden className="sm:hidden">

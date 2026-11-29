@@ -5,10 +5,10 @@ import { VaultGate } from "@/components/vault/VaultGate";
 import { getVault } from "@/lib/vault/server";
 
 export default async function GameLayout({ children }: { children: React.ReactNode }) {
-  const { userId, vault } = await getVault();
+  const { userId, vault, isGuest } = await getVault();
   if (!userId) return <>{children}</>;
   return (
-    <VaultGate userId={userId} vault={vault}>
+    <VaultGate userId={userId} vault={vault} isGuest={isGuest}>
       {children}
     </VaultGate>
   );

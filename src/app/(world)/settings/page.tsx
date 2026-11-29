@@ -33,7 +33,7 @@ const radioCard =
   "pixel-border-thin bg-paper has-[:checked]:bg-butter block cursor-pointer p-4 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ink";
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ saved?: string }> }) {
-  const [profile, { saved }, { vault }] = await Promise.all([getProfile(), searchParams, getVault()]);
+  const [profile, { saved }, { vault, isGuest }] = await Promise.all([getProfile(), searchParams, getVault()]);
   const savedMsg = saved ? SAVED[saved] : undefined;
 
   return (
@@ -49,7 +49,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       {vault && (
         <div id="lock" className="scroll-mt-20">
           <Panel title="🔐 Your lock" tone="lavender">
-            <LockSettings vault={vault} />
+            <LockSettings vault={vault} isGuest={isGuest} />
           </Panel>
         </div>
       )}
