@@ -4,13 +4,13 @@ import { daysBetween, todayIST } from "@/lib/dates";
 import { PlainHome } from "@/components/game/engine/PlainHome";
 import { PET_COATS } from "@/lib/pets";
 import { getProfile, isSelfGuided } from "@/lib/profile";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getAuthUser } from "@/lib/supabase/server";
 
 export default async function WorldPage({ searchParams }: { searchParams: Promise<{ welcome?: string }> }) {
   const { welcome: replay } = await searchParams;
   const supabase = await createClient();
-  const [{ data: { user } }, profile, { count: openHomework }, { count: activeAnchors }] = await Promise.all([
-    supabase.auth.getUser(),
+  const [user, profile, { count: openHomework }, { count: activeAnchors }] = await Promise.all([
+    getAuthUser(),
     getProfile(),
     supabase
       .from("homework")

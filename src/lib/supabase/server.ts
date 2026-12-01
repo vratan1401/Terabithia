@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
+import { cache } from "react";
 
 /** Supabase client for Server Components, Server Actions and Route Handlers (acts as the logged-in user, RLS applies). */
 export async function createClient() {
@@ -27,12 +28,22 @@ export async function createClient() {
   );
 }
 
+export type AuthUser = { id: string; is_anonymous: boolean };
+
+/**
+ * Who's signed in, checked once per request. `getClaims()` verifies the session JWT locally
+ * (asymmetric signing keys), so there's no round-trip to the Auth server on every page.
+ */
+export const getAuthUser = cache(async (): Promise<AuthUser | null> => {
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.getClaims();
+  if (error || !data?.claims?.sub) return null;
+  return { id: data.claims.sub, is_anonymous: Boolean(data.claims.is_anonymous) };
+});
+
 /** Returns the logged-in user or throws. Use at the top of Server Actions. */
 export async function requireUser() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const [supabase, user] = await Promise.all([createClient(), getAuthUser()]);
   if (!user) throw new Error("Not logged in");
   return { supabase, user };
 }
