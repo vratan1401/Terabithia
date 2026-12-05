@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 import { softDelete } from "@/lib/db";
 import { requireUser } from "@/lib/supabase/server";
 import { oneOf, opt, sealedOpt, sealedReq } from "@/lib/forms";
-import { todayIST } from "@/lib/dates";
+import { ANCHOR_WINDOW_DAYS, isRecentDay, todayIST } from "@/lib/dates";
 import type { Anchor, AnchorResult } from "@/lib/types";
 
 const CADENCES: readonly Anchor["cadence"][] = ["daily", "weekdays", "weekly", "as_needed"];
@@ -69,24 +69,30 @@ export async function setAnchorStatus(id: string, status: Anchor["status"]) {
   revalidateHarbour(id);
 }
 
-/** Today's soft check-in. One log per anchor per (IST) day; re-tapping changes it. */
-export async function logAnchor(anchorId: string, result: AnchorResult) {
+function checkDay(day: string) {
+  if (!isRecentDay(day, ANCHOR_WINDOW_DAYS)) throw new Error("That day is outside the check-in window");
+}
+
+/**
+ * Soft check-in for today or a recent day you missed (within the Harbour's 14-day strip).
+ * One log per anchor per (IST) day; re-tapping changes it.
+ */
+export async function logAnchor(anchorId: string, result: AnchorResult, day: string) {
   if (!RESULTS.includes(result)) throw new Error("Bad result");
+  checkDay(day);
   const { supabase } = await requireUser();
   const { error } = await supabase
     .from("anchor_logs")
-    .upsert(
-      { anchor_id: anchorId, date: todayIST(), result, deleted_at: null },
-      { onConflict: "anchor_id,date" },
-    );
+    .upsert({ anchor_id: anchorId, date: day, result, deleted_at: null }, { onConflict: "anchor_id,date" });
   if (error) throw error;
   revalidateHarbour(anchorId);
 }
 
-/** Undo today's check-in. */
-export async function clearTodayLog(anchorId: string) {
+/** Undo the check-in for that day. */
+export async function clearAnchorLog(anchorId: string, day: string) {
+  checkDay(day);
   const { supabase } = await requireUser();
-  await softDelete(supabase, "anchor_logs", { anchor_id: anchorId, date: todayIST() });
+  await softDelete(supabase, "anchor_logs", { anchor_id: anchorId, date: day });
   revalidateHarbour(anchorId);
 }
 

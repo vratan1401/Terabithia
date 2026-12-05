@@ -88,6 +88,16 @@ try {
   check(results, "harbour: anchor added", (await has(`${Z} anchor`)));
   await page.getByRole("button", { name: /Not today/ }).first().click(); await settle();
   check(results, "harbour: Not today logs", /Not today/.test(await main()));
+  // Catch up on a missed day: tap a past square on the strip, then check in for that day.
+  const squares = page.locator('a[aria-label$="Fill in this day"]');
+  await squares.nth(10).click(); await page.waitForURL(/\/harbour\?day=\d{4}-\d{2}-\d{2}/); await settle();
+  const pastDay = new URL(page.url()).searchParams.get("day");
+  check(results, "harbour: past day opens for filling in", /Filling in/.test(await main()), pastDay);
+  await page.getByRole("button", { name: /^Done$/ }).first().click(); await settle();
+  check(results, "harbour: past day logs", await until(async () => /: Done\. Fill in this day$/.test((await squares.nth(10).getAttribute("aria-label")) ?? "")));
+  check(results, "harbour: today's check-in untouched", /: Not today\. Fill in this day$/.test((await squares.nth(13).getAttribute("aria-label")) ?? ""));
+  await page.getByRole("link", { name: "back to today" }).click(); await settle();
+  check(results, "harbour: back to today", /Today\?/.test(await main()) && !/Filling in/.test(await main()));
   const href = await page.evaluate((name) => { let el = [...document.querySelectorAll("h2")].find((h) => h.textContent.includes(name)); while (el && !el.querySelector('a[href^="/harbour/"]')) el = el.parentElement; return el?.querySelector('a[href^="/harbour/"]')?.getAttribute("href"); }, `${Z} anchor`); await visit(page, href);  await settle(); await ready("why");
   check(results, "harbour: anchor detail reads back", (await page.locator('[name="why"]').inputValue()) === `${Z} why`);
   await page.getByRole("button", { name: "Remove anchor" }).click(); await settle();

@@ -5,12 +5,12 @@ import { Sealed } from "@/components/vault/Sealed";
 import { SealedForm } from "@/components/vault/SealedForm";
 import { getProfile } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
-import { daysAgoIST, prettyDate, todayIST } from "@/lib/dates";
+import { ANCHOR_WINDOW_DAYS, dayLabel, daysAgoIST, isRecentDay, todayIST } from "@/lib/dates";
 import type { Anchor, AnchorLog, AnchorResult } from "@/lib/types";
-import { clearTodayLog, createAnchor, logAnchor, setAnchorStatus } from "./actions";
+import { clearAnchorLog, createAnchor, logAnchor, setAnchorStatus } from "./actions";
 import { AnchorFields, CADENCE_LABEL } from "./AnchorFields";
 
-const WINDOW = 14;
+const WINDOW = ANCHOR_WINDOW_DAYS;
 
 const RESULT_UI: Record<AnchorResult, { label: string; bg: string }> = {
   done: { label: "Done", bg: "bg-mint" },
@@ -21,7 +21,8 @@ const RESULT_UI: Record<AnchorResult, { label: string; bg: string }> = {
 const chip = "pixel-border-thin font-pixel text-base px-3 py-1 cursor-pointer hover:brightness-95";
 const smallLink = "font-pixel text-sm text-ink-soft hover:text-ink hover:underline underline-offset-4 cursor-pointer";
 
-export default async function HarbourPage() {
+export default async function HarbourPage({ searchParams }: { searchParams: Promise<{ day?: string }> }) {
+  const { day: dayParam } = await searchParams;
   const supabase = await createClient();
   const since = daysAgoIST(WINDOW - 1);
   const [profile, anchorsRes, logsRes] = await Promise.all([
@@ -37,6 +38,10 @@ export default async function HarbourPage() {
   const selfGuided = profile.guide_mode === "self";
   const today = todayIST();
   const days = Array.from({ length: WINDOW }, (_, i) => daysAgoIST(WINDOW - 1 - i));
+  // The day the check-in buttons write to: today, or a recent day picked on the strip (?day=).
+  const day = dayParam && isRecentDay(dayParam, WINDOW, today) ? dayParam : today;
+  const isToday = day === today;
+  const dayHref = (d: string) => (d === today ? "/harbour" : `/harbour?day=${d}`);
 
   const byAnchor = new Map<string, Map<string, AnchorLog>>();
   for (const l of logs) {
@@ -55,13 +60,22 @@ export default async function HarbourPage() {
         subtitle="Little things that keep you steady. Any amount counts, and “not today” is a fine answer."
       />
 
+      {!isToday && active.length > 0 && (
+        <div className="bg-butter pixel-border-thin px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+          <p className="font-pixel text-base">📅 Filling in {dayLabel(day)}. Tap any square to pick another day.</p>
+          <Link href="/harbour" scroll={false} className={smallLink}>
+            back to today
+          </Link>
+        </div>
+      )}
+
       {active.length === 0 ? (
         <EmptyState>The dock is empty. Moor your first anchor below.</EmptyState>
       ) : (
         <div className="grid md:grid-cols-2 gap-8">
           {active.map((a) => {
             const mine = byAnchor.get(a.id) ?? new Map<string, AnchorLog>();
-            const todayLog = mine.get(today);
+            const dayLog = mine.get(day);
             const showedUp = [...mine.values()].filter((l) => l.result !== "not_today").length;
             return (
               <Panel key={a.id} tone="mint">
@@ -85,12 +99,12 @@ export default async function HarbourPage() {
                 {a.why && <Sealed as="p" value={a.why} className="font-read mt-2 whitespace-pre-line" />}
 
                 <div className="mt-4 bg-cream pixel-border-thin p-3">
-                  <p className="font-pixel text-base mb-2">Today?</p>
+                  <p className="font-pixel text-base mb-2">{isToday ? "Today?" : `${dayLabel(day)}?`}</p>
                   <div className="flex flex-wrap gap-2">
                     {(Object.keys(RESULT_UI) as AnchorResult[]).map((r) => {
-                      const picked = todayLog?.result === r;
+                      const picked = dayLog?.result === r;
                       return (
-                        <form key={r} action={logAnchor.bind(null, a.id, r)}>
+                        <form key={r} action={logAnchor.bind(null, a.id, r, day)}>
                           <PendingButton
                             className={`${chip} ${picked ? RESULT_UI[r].bg : "bg-paper"}`}
                             aria-pressed={picked}
@@ -101,8 +115,8 @@ export default async function HarbourPage() {
                         </form>
                       );
                     })}
-                    {todayLog && (
-                      <form action={clearTodayLog.bind(null, a.id)}>
+                    {dayLog && (
+                      <form action={clearAnchorLog.bind(null, a.id, day)}>
                         <PendingButton className={`${smallLink} px-2 py-1`}>undo</PendingButton>
                       </form>
                     )}
@@ -110,20 +124,27 @@ export default async function HarbourPage() {
                 </div>
 
                 <div className="mt-4">
-                  <div className="flex gap-1" aria-hidden>
+                  <div className="flex gap-1">
                     {days.map((d) => {
                       const l = mine.get(d);
+                      const label = `${dayLabel(d)}: ${l ? RESULT_UI[l.result].label : "no check-in"}`;
                       return (
-                        <span
+                        <Link
                           key={d}
-                          title={`${prettyDate(d)}: ${l ? RESULT_UI[l.result].label : "no check-in"}`}
-                          className={`h-4 flex-1 pixel-border-thin ${l ? RESULT_UI[l.result].bg : "bg-paper"}`}
+                          href={dayHref(d)}
+                          scroll={false}
+                          title={label}
+                          aria-label={`${label}. Fill in this day`}
+                          aria-current={d === day ? "date" : undefined}
+                          className={`h-5 flex-1 pixel-border-thin hover:brightness-90 ${l ? RESULT_UI[l.result].bg : "bg-paper"} ${
+                            d === day ? "outline-2 outline-offset-2 outline-ink" : ""
+                          }`}
                         />
                       );
                     })}
                   </div>
                   <p className="text-base text-ink-soft mt-2">
-                    Showed up {showedUp} of the last {WINDOW} days
+                    Showed up {showedUp} of the last {WINDOW} days · missed one? Tap its square to fill it in.
                   </p>
                 </div>
 

@@ -31,3 +31,22 @@ export function daysBetween(a: string, b: string): number {
 
 /** Away at least this many days counts as "coming back after a break". */
 export const RETURN_AFTER_DAYS = 14;
+
+/** Short day label with weekday, e.g. "Thu 26 Nov". Takes YYYY-MM-DD. */
+export function dayLabel(day: string): string {
+  return new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: TZ }).format(
+    new Date(day + "T00:00:00+05:30"),
+  );
+}
+
+/** Anchors show (and can be filled in for) this many days, today included. */
+export const ANCHOR_WINDOW_DAYS = 14;
+
+/** A real YYYY-MM-DD within the last `windowDays` days (IST), today included, never the future. */
+export function isRecentDay(day: string, windowDays: number, today: string = todayIST()): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(Date.parse(day + "T00:00:00Z"))) return false;
+  // Reject rollovers like 2026-02-31 that Date quietly turns into March.
+  if (new Date(day + "T00:00:00Z").toISOString().slice(0, 10) !== day) return false;
+  const ago = daysBetween(day, today);
+  return ago >= 0 && ago < windowDays;
+}
