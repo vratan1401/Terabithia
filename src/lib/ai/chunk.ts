@@ -32,15 +32,17 @@ export async function toSources(
     if (!eligible(e, today)) continue;
     const title = await open(e.title);
     const body = await open(e.body);
-    const text = title && title.trim() ? `${title}\n\n${body ?? ""}` : body ?? "";
+    const text = joinTitleBody(title, body);
     if (!text.trim()) continue;
     out.push({ kind: "entry", id: e.id, updatedAt: e.updated_at, date: e.created_at, heavy: e.heavy, text });
   }
 
   for (const s of rows.sessions) {
     if (s.deleted_at) continue;
-    const text = await open(s.takeaways);
-    if (!text || !text.trim()) continue;
+    const prep = await open(s.prep_notes);
+    const takeaways = await open(s.takeaways);
+    const text = joinTitleBody(prep, takeaways);
+    if (!text.trim()) continue;
     out.push({ kind: "session", id: s.id, updatedAt: s.updated_at, date: s.date, heavy: false, text });
   }
 
@@ -52,6 +54,15 @@ export async function toSources(
   }
 
   return out;
+}
+
+function joinTitleBody(title: string | null, body: string | null): string {
+  const hasTitle = Boolean(title && title.trim());
+  const hasBody = Boolean(body && body.trim());
+  if (hasTitle && hasBody) return `${title}\n\n${body}`;
+  if (hasTitle) return title as string;
+  if (hasBody) return body as string;
+  return "";
 }
 
 function splitParagraphs(text: string): string[] {

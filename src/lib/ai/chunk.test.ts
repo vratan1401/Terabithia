@@ -57,7 +57,7 @@ function sessionRow(overrides: Record<string, unknown> = {}) {
     date: "2026-01-03",
     number: 1,
     format: "online",
-    prep_notes: null,
+    prep_notes: "cipher-prep",
     takeaways: "cipher-takeaways",
     mood_before: null,
     mood_after: null,
@@ -81,6 +81,7 @@ function bringUpRow(overrides: Record<string, unknown> = {}) {
 const opens: Record<string, string> = {
   "cipher-title": "My Title",
   "cipher-body": "My body text.",
+  "cipher-prep": "Prep notes.",
   "cipher-takeaways": "Takeaway text.",
   "cipher-bringup": "Bring it up.",
   legacy_plain_text: "legacy_plain_text",
@@ -159,12 +160,29 @@ describe("toSources", () => {
     expect(out).toHaveLength(2);
     expect(out.find((s) => s.kind === "session")).toMatchObject({
       id: "s1",
-      text: "Takeaway text.",
+      text: "Prep notes.\n\nTakeaway text.",
     });
     expect(out.find((s) => s.kind === "bring_up")).toMatchObject({
       id: "b1",
       text: "Bring it up.",
     });
+  });
+
+  it("joins prep_notes and takeaways for sessions, skipping an empty side", async () => {
+    const out = await toSources(
+      {
+        entries: [],
+        sessions: [
+          sessionRow({ id: "s-no-prep", prep_notes: null }) as never,
+          sessionRow({ id: "s-no-takeaways", takeaways: null }) as never,
+        ],
+        bringUp: [],
+      },
+      open,
+      "2026-01-05",
+    );
+    expect(out.find((s) => s.id === "s-no-prep")).toMatchObject({ text: "Takeaway text." });
+    expect(out.find((s) => s.id === "s-no-takeaways")).toMatchObject({ text: "Prep notes." });
   });
 
   it("drops deleted sessions and bring_up rows", async () => {
