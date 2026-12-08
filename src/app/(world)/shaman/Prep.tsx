@@ -28,9 +28,9 @@ export function Prep({
   const [includeHeavy, setIncludeHeavy] = useState(false);
   const [themeList, setThemeList] = useState<Theme[] | null>(null);
   const [canWrite, setCanWrite] = useState(false);
-  const [confirmedDownload, setConfirmedDownload] = useState(false);
   const [writing, setWriting] = useState(false);
   const [note, setNote] = useState<string[] | null>(null);
+  const [writeFailed, setWriteFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -53,7 +53,11 @@ export function Prep({
       );
 
       if (sentenceRows.length === 0) {
-        if (!cancelled) setThemeList([]);
+        if (!cancelled) {
+          setThemeList([]);
+          setNote(null);
+          setWriteFailed(false);
+        }
         return;
       }
 
@@ -62,6 +66,7 @@ export function Prep({
       const sentences = sentenceRows.map((s, j) => ({ ...s, vec: vecs[j] }));
       setThemeList(themes(sentences));
       setNote(null);
+      setWriteFailed(false);
     })();
 
     return () => {
@@ -78,9 +83,12 @@ export function Prep({
   const handleWriteNote = async () => {
     if (!themeList) return;
     setWriting(true);
+    setWriteFailed(false);
     try {
       const result = await writeNote(themeList, () => {});
       setNote(result ?? []);
+    } catch {
+      setWriteFailed(true);
     } finally {
       setWriting(false);
     }
@@ -137,26 +145,28 @@ export function Prep({
               <p className="font-read">{words.crisisLine}</p>
             ) : canWrite ? (
               <div className="font-read">
-                {!confirmedDownload && !note ? (
-                  <button
-                    type="button"
-                    className="font-pixel text-sm underline"
-                    onClick={() => {
-                      if (window.confirm(words.writeNoteConfirm)) {
-                        setConfirmedDownload(true);
-                        void handleWriteNote();
-                      }
-                    }}
-                  >
-                    {words.writeNote}
-                  </button>
-                ) : writing ? (
+                {writing ? (
                   <p className="text-ink-soft">{words.writingNote}</p>
                 ) : note && note.length > 0 ? (
                   <ul className="space-y-1">{note.map((sentence, i) => renderSentence(sentence, i))}</ul>
                 ) : note ? (
                   <p className="text-ink-soft">{words.noteEmpty}</p>
-                ) : null}
+                ) : (
+                  <>
+                    {writeFailed && <p className="text-ink-soft mb-2">{words.writeNoteFailed}</p>}
+                    <button
+                      type="button"
+                      className="font-pixel text-sm underline"
+                      onClick={() => {
+                        if (window.confirm(words.writeNoteConfirm)) {
+                          void handleWriteNote();
+                        }
+                      }}
+                    >
+                      {words.writeNote}
+                    </button>
+                  </>
+                )}
               </div>
             ) : null}
           </div>

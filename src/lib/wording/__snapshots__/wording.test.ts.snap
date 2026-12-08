@@ -68,7 +68,8 @@ exports[`words > self-guided never mentions a therapist 1`] = `
     "themesEmpty": "Nothing's come up yet. Keep writing and check back.",
     "title": "The Shaman",
     "writeNote": "Write it as a note",
-    "writeNoteConfirm": "This downloads a small writing model (~480 MB) from Hugging Face, once. Your pages never leave this device.",
+    "writeNoteConfirm": "This downloads a writing model (about 480 MB) from Hugging Face, once. Your pages never leave this device.",
+    "writeNoteFailed": "That didn't work. Your words are still above, just as you wrote them.",
     "writingNote": "Writing…",
   },
 }
@@ -142,7 +143,8 @@ exports[`words > with a therapist 1`] = `
     "themesEmpty": "Nothing's come up yet. Keep writing and check back.",
     "title": "The Shaman",
     "writeNote": "Write it as a note",
-    "writeNoteConfirm": "This downloads a small writing model (~480 MB) from Hugging Face, once. Your pages never leave this device.",
+    "writeNoteConfirm": "This downloads a writing model (about 480 MB) from Hugging Face, once. Your pages never leave this device.",
+    "writeNoteFailed": "That didn't work. Your words are still above, just as you wrote them.",
     "writingNote": "Writing…",
   },
 }

@@ -20,8 +20,9 @@ const THERAPIST = {
   openBringUp: "Open in the Lab",
   writeNote: "Write it as a note",
   writeNoteConfirm:
-    "This downloads a small writing model (~480 MB) from Hugging Face, once. Your pages never leave this device.",
+    "This downloads a writing model (about 480 MB) from Hugging Face, once. Your pages never leave this device.",
   writingNote: "Writing…",
+  writeNoteFailed: "That didn't work. Your words are still above, just as you wrote them.",
   noteEmpty: "Nothing grounded enough came out of that. Your words are above, as they are.",
   crisisLine: "If any of this feels like too much to carry alone, Tele-MANAS is there: 14416, free, 24x7.",
 };
@@ -44,8 +45,9 @@ const SELF: ShamanWords = {
   openBringUp: "Open in the Lab",
   writeNote: "Write it as a note",
   writeNoteConfirm:
-    "This downloads a small writing model (~480 MB) from Hugging Face, once. Your pages never leave this device.",
+    "This downloads a writing model (about 480 MB) from Hugging Face, once. Your pages never leave this device.",
   writingNote: "Writing…",
+  writeNoteFailed: "That didn't work. Your words are still above, just as you wrote them.",
   noteEmpty: "Nothing grounded enough came out of that. Your words are above, as they are.",
   crisisLine: "If any of this feels like too much to carry alone, Tele-MANAS is there: 14416, free, 24x7.",
 };
