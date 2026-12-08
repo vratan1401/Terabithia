@@ -149,6 +149,7 @@ function build(): SceneMap {
   b.set("detail", 22, 20, T.benchL, true).set("detail", 23, 20, T.benchR, true);
   b.say(22, 13, "A bench with a little brass plate: \"Rest here as long as you like.\"");
   b.say(23, 13, "A bench with a little brass plate: \"Rest here as long as you like.\"");
+  b.figure(22, 15, "shaman", { kind: "open", href: "/shaman", prompt: "The Shaman opens one eye. Sit a while?" });
   b.set("detail", 19, 18, T.sign, true);
   b.say(19, 18,
     "TERABITHIA TOWN",

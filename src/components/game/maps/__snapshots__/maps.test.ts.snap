@@ -6,7 +6,7 @@ exports[`scene data > is unchanged (byte for byte) 1`] = `
   "backyard": "a1b9517f551284dc9e2a5ef1294f194dc331423a226c3f8534e2bdd724eff5c4",
   "house": "6bfc79b604769575dfb7602cbc6b75f8d01af19c55ef1fc72dc92eb669cb0c0c",
   "lab": "1e1bc0e04c3b53dc1f2d8b85c450fcf5d2c129e8e13478cfcbabdaf164536195",
-  "town": "849a339eac2c4242ee7f04b32a790d31890c5e411f7b29506fd936d955dfbf4a",
+  "town": "5d5d7d52216ef33da149163e4b939b4b8cd0441827a979db1451dde274ccc23e",
 }
 `;
 
@@ -477,6 +477,15 @@ exports[`scene data > keeps the same warps, objects, zones, spawns and labels 1`
         },
         "x": 23,
         "y": 13,
+      },
+      {
+        "action": {
+          "href": "/shaman",
+          "kind": "open",
+          "prompt": "The Shaman opens one eye. Sit a while?",
+        },
+        "x": 22,
+        "y": 15,
       },
       {
         "action": {

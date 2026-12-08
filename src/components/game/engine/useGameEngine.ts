@@ -203,6 +203,7 @@ export function useGameEngine({ gender, pet, selfGuided, counts, needsCharacter,
       stepMs,
       look,
       ui: ui.current,
+      reducedMotion,
       overlays: overlays({ world: worldRef, petLabel: petLabelRef, bubble: bubbleRef, setPrompt }),
     });
 

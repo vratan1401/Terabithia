@@ -81,4 +81,6 @@ export interface SceneMap {
   meadows?: { x: number; y: number; r: number }[];
   /** Building name labels drawn over the map (town only). */
   labels?: { x: number; y: number; text: string }[];
+  /** Standing NPCs drawn as y-sorted sprites (town's Shaman, say-hello greeters...). */
+  figures?: { x: number; y: number; kind: "shaman" }[];
 }

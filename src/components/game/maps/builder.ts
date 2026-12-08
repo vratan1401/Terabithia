@@ -28,6 +28,7 @@ export class Builder {
   readonly zones: Zone[] = [];
   readonly lights: { x: number; y: number; radius?: number }[] = [];
   readonly labels: { x: number; y: number; text: string }[] = [];
+  readonly figures: { x: number; y: number; kind: "shaman" }[] = [];
 
   constructor(
     readonly width: number,
@@ -108,6 +109,13 @@ export class Builder {
   interact(x: number, y: number, action: Interaction) {
     this.interactables.push({ x, y, action });
     return this;
+  }
+
+  /** A standing NPC: blocks the tile and acts like any other interactable. */
+  figure(x: number, y: number, kind: "shaman", action: Interaction) {
+    this.block(x, y);
+    this.figures.push({ x, y, kind });
+    return this.interact(x, y, action);
   }
 
   warp(x: number, y: number, dir: Dir, to: SceneId, toX: number, toY: number, facing: Dir) {
@@ -250,6 +258,7 @@ export class Builder {
       indoor: meta.indoor,
     };
     if (this.labels.length) out.labels = [...this.labels];
+    if (this.figures.length) out.figures = [...this.figures];
     return out;
   }
 }

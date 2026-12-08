@@ -39,6 +39,7 @@ export const C = {
   woodDark: "#8a5a30",
   trunk: "#7a4a28",
   pink: "#f09898",
+  butter: "#f8c838",
 } as const;
 
 /** Mirror the left half of a symmetric sprite into a full row. */
@@ -400,3 +401,32 @@ export const TREE = sym([
   "....xxot",
 ]);
 export const TREE_COLORS = { o: C.ink, d: C.green, m: C.greenMid, h: C.grass, t: C.trunk, x: "#3e8a38" };
+
+// ---------------------------------------------------------------------------
+// The Shaman: a cross-legged figure who sits still in the plaza (16x16).
+// o outline · c robe · C sash · s skin · e closed eyes
+
+const SHAMAN = sym([
+  "........",
+  "...oooo.",
+  "..occcc.",
+  "..ocsss.",
+  "..ocsese",
+  "..ocssss",
+  "..occccc",
+  ".occcccc",
+  ".occCccc",
+  ".occcccc",
+  ".occcccc",
+  "occcccc.",
+  "occccc..",
+]);
+const SHAMAN_COLORS: Record<string, string> = { o: C.ink, c: C.lavender, C: C.butter, s: "#f8d0a8", e: C.ink };
+
+/** Sits still, bobbing gently (unless `lift` is held flat for reduced motion). Ground shadow shrinks as `lift` grows. */
+export function drawShaman(ctx: Paint, x: number, y: number, lift: number) {
+  const shadowW = Math.max(6, 10 - lift * 1.5);
+  ctx.fillStyle = "rgba(20,16,20,0.28)";
+  ctx.fillRect(x + (16 - shadowW) / 2, y + 14, shadowW, 2);
+  drawGrid(ctx, SHAMAN, SHAMAN_COLORS, x, y - Math.round(lift));
+}

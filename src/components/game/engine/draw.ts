@@ -1,7 +1,7 @@
 // One frame on the canvas: backdrop, baked map layers, tap marker, door darkening, y-sorted sprites,
 // overhead layer, time-of-day lighting; then the HTML overlays and the A-prompt text.
 
-import { drawPerson, drawPet } from "@/components/town/art";
+import { drawPerson, drawPet, drawShaman } from "@/components/town/art";
 import { isNight } from "@/lib/theme";
 import { focusOn, snap, viewOrigin } from "./camera";
 import { istHour } from "./clock";
@@ -25,9 +25,10 @@ export function renderer(d: {
   stepMs: number;
   look: () => Look;
   ui: UiFlags;
+  reducedMotion: boolean;
   overlays: Overlays;
 }) {
-  const { ctx, canvas, fx, eng, view, stepMs } = d;
+  const { ctx, canvas, fx, eng, view, stepMs, reducedMotion } = d;
   let hour = istHour();
   let hourAt = 0;
 
@@ -81,6 +82,12 @@ export function renderer(d: {
     const sprites: { y: number; draw: () => void }[] = [
       { y: py + 0.5, draw: () => drawPerson(ctx, gender, player.dir, frameOf(player, now, stepMs), px, py - 3) },
     ];
+    for (const f of scene.figures ?? []) {
+      const fx_ = snap(f.x * T, scale);
+      const fy_ = snap(f.y * T, scale);
+      const lift = reducedMotion ? 1 : 1 + Math.sin(now / 700) * 1.5;
+      sprites.push({ y: fy_, draw: () => drawShaman(ctx, fx_, fy_, lift) });
+    }
     if (pet && petW) {
       const qp = pos(petW, now, stepMs);
       const qx = snap(qp.x, scale);

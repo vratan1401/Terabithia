@@ -13,7 +13,7 @@ describe("buildGuestSeed", () => {
     expect(isStorable(seed.chapter.notes)).toBe(true);
     expect(isSealed(seed.session.prep_notes)).toBe(true);
     expect(isSealed(seed.session.takeaways)).toBe(true);
-    expect(seed.entries.length).toBeGreaterThanOrEqual(3);
+    expect(seed.entries.length).toBeGreaterThanOrEqual(7);
     expect(seed.entries.some((e) => e.template === "jotting")).toBe(true);
 
     for (const entry of seed.entries) {

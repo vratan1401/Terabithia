@@ -149,6 +149,20 @@ describe("tap to move", () => {
     const i = town.solid.findIndex((b, n) => b && town.solid[n - 1] && town.solid[n + 1] && town.solid[n - town.width] && town.solid[n + town.width]);
     expect(planRoute(town, town.spawn, i % town.width, Math.floor(i / town.width))).toBeNull();
   });
+  it("walks up to the Shaman and faces up, opening /shaman", () => {
+    const s = town.spawn;
+    const eng = engine(town, s.x, s.y);
+    let looked = 0;
+    eng.route = planRoute(town, eng.player, 22, 15);
+    run(eng, 10_000, 10_000, () => looked++, () => looked > 0);
+    expect(looked).toBe(1);
+    expect([eng.player.x, eng.player.y, eng.player.dir]).toEqual([22, 16, "up"]);
+    expect(actionHere(town, eng.player)).toEqual({
+      kind: "open",
+      href: "/shaman",
+      prompt: "The Shaman opens one eye. Sit a while?",
+    });
+  });
   it("drops a route it's been knocked off", () => {
     const s = town.spawn;
     const eng = engine(town, s.x, s.y);

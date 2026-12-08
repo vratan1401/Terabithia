@@ -65,6 +65,40 @@ const SAMPLE = {
       tags: [],
       body: "Learning to treat \"not today\" as a valid, neutral answer instead of a failure.",
     },
+    {
+      type: "journal" as const,
+      template: "freeform" as const,
+      title: "The party where I felt left out",
+      tags: ["sample", "belonging"],
+      body:
+        "Everyone seemed to already know each other. I found a corner near the snacks and stayed there most of the night.\n\n" +
+        "Nobody was unkind, exactly. I just couldn't find a way in. Left not long after the cake.",
+    },
+    {
+      type: "journal" as const,
+      template: "freeform" as const,
+      title: "Another night of watching the ceiling",
+      tags: ["sample", "sleep"],
+      body:
+        "Lay down at eleven, still awake past one. Mind kept circling back to a reply I never sent.\n\n" +
+        "Gave up and read for a while instead of fighting it.",
+    },
+    {
+      type: "journal" as const,
+      template: "jotting" as const,
+      title: "Slept through the night for once",
+      tags: ["sample", "sleep"],
+      body: "No idea what I did differently. Woke up before the alarm and actually felt it.",
+    },
+    {
+      type: "journal" as const,
+      template: "freeform" as const,
+      title: "The meeting that ran long",
+      tags: ["sample", "work"],
+      body:
+        "Said yes to one more thing I didn't have room for. Noticed the familiar tightness in my chest afterward.\n\n" +
+        "Writing it down instead of just carrying it around for the rest of the day.",
+    },
   ],
   homework: {
     title: "Write a short note to yourself for a heavy day",
