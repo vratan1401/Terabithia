@@ -52,8 +52,10 @@ exports[`words > self-guided never mentions a therapist 1`] = `
     "subtitle": "Reflection check-ins, practice, and things to think about.",
   },
   "shaman": {
+    "crisisLine": "If any of this feels like too much to carry alone, Tele-MANAS is there: 14416, free, 24x7.",
     "heavyLabel": "Include heavy pages",
     "noResults": "No matches yet. Try different words.",
+    "noteEmpty": "Nothing grounded enough came out of that. Your words are above, as they are.",
     "openBringUp": "Open in the Lab",
     "openEntry": "Open in My House",
     "openSession": "Open the check-in",
@@ -65,6 +67,9 @@ exports[`words > self-guided never mentions a therapist 1`] = `
     "subtitle": "Search what you've written by meaning, and see what's come up since you last checked in.",
     "themesEmpty": "Nothing's come up yet. Keep writing and check back.",
     "title": "The Shaman",
+    "writeNote": "Write it as a note",
+    "writeNoteConfirm": "This downloads a small writing model (~480 MB) from Hugging Face, once. Your pages never leave this device.",
+    "writingNote": "Writing…",
   },
 }
 `;
@@ -121,8 +126,10 @@ exports[`words > with a therapist 1`] = `
     "subtitle": "Sessions, homework, and things to bring up next time.",
   },
   "shaman": {
+    "crisisLine": "If any of this feels like too much to carry alone, Tele-MANAS is there: 14416, free, 24x7.",
     "heavyLabel": "Include heavy pages",
     "noResults": "No matches yet. Try different words.",
+    "noteEmpty": "Nothing grounded enough came out of that. Your words are above, as they are.",
     "openBringUp": "Open in the Lab",
     "openEntry": "Open in My House",
     "openSession": "Open the session",
@@ -134,6 +141,9 @@ exports[`words > with a therapist 1`] = `
     "subtitle": "Search what you've written by meaning, and see what's come up since your last session.",
     "themesEmpty": "Nothing's come up yet. Keep writing and check back.",
     "title": "The Shaman",
+    "writeNote": "Write it as a note",
+    "writeNoteConfirm": "This downloads a small writing model (~480 MB) from Hugging Face, once. Your pages never leave this device.",
+    "writingNote": "Writing…",
   },
 }
 `;

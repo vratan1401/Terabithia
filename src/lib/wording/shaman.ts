@@ -18,6 +18,12 @@ const THERAPIST = {
   openEntry: "Open in My House",
   openSession: "Open the session",
   openBringUp: "Open in the Lab",
+  writeNote: "Write it as a note",
+  writeNoteConfirm:
+    "This downloads a small writing model (~480 MB) from Hugging Face, once. Your pages never leave this device.",
+  writingNote: "Writing…",
+  noteEmpty: "Nothing grounded enough came out of that. Your words are above, as they are.",
+  crisisLine: "If any of this feels like too much to carry alone, Tele-MANAS is there: 14416, free, 24x7.",
 };
 
 export type ShamanWords = typeof THERAPIST;
@@ -36,6 +42,12 @@ const SELF: ShamanWords = {
   openEntry: "Open in My House",
   openSession: "Open the check-in",
   openBringUp: "Open in the Lab",
+  writeNote: "Write it as a note",
+  writeNoteConfirm:
+    "This downloads a small writing model (~480 MB) from Hugging Face, once. Your pages never leave this device.",
+  writingNote: "Writing…",
+  noteEmpty: "Nothing grounded enough came out of that. Your words are above, as they are.",
+  crisisLine: "If any of this feels like too much to carry alone, Tele-MANAS is there: 14416, free, 24x7.",
 };
 
 export function shamanWords(mode: GuideMode): ShamanWords {

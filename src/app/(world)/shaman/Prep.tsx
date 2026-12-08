@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { Panel, Tag } from "@/components/ui";
 import { prettyDate } from "@/lib/dates";
 import { embed } from "@/lib/ai/embedder";
+import { canWriteNotes, writeNote } from "@/lib/ai/generator";
+import { crisis } from "@/lib/ai/grounded";
 import type { Stored } from "@/lib/ai/index-store";
 import type { MindStatus } from "@/lib/ai/useMind";
 import { splitSentences, themes, type Theme } from "@/lib/ai/themes";
@@ -25,6 +27,20 @@ export function Prep({
   const words = shamanWords(mode);
   const [includeHeavy, setIncludeHeavy] = useState(false);
   const [themeList, setThemeList] = useState<Theme[] | null>(null);
+  const [canWrite, setCanWrite] = useState(false);
+  const [confirmedDownload, setConfirmedDownload] = useState(false);
+  const [writing, setWriting] = useState(false);
+  const [note, setNote] = useState<string[] | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    canWriteNotes().then((ok) => {
+      if (!cancelled) setCanWrite(ok);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (status !== "ready") return;
@@ -45,6 +61,7 @@ export function Prep({
       if (cancelled) return;
       const sentences = sentenceRows.map((s, j) => ({ ...s, vec: vecs[j] }));
       setThemeList(themes(sentences));
+      setNote(null);
     })();
 
     return () => {
@@ -54,6 +71,40 @@ export function Prep({
 
   const kindOf = (sourceId: string): Stored["kind"] => items.find((i) => i.sourceId === sourceId)?.kind ?? "entry";
   const n = themeList?.reduce((sum, t) => sum + t.quotes.length, 0) ?? 0;
+
+  const flatQuotes = themeList?.flatMap((t) => t.quotes) ?? [];
+  const hasCrisis = flatQuotes.some((q) => crisis(q.text));
+
+  const handleWriteNote = async () => {
+    if (!themeList) return;
+    setWriting(true);
+    try {
+      const result = await writeNote(themeList, () => {});
+      setNote(result ?? []);
+    } finally {
+      setWriting(false);
+    }
+  };
+
+  const citationRe = /\[(\d+)\]([.!?]?)\s*$/;
+  const renderSentence = (sentence: string, key: number) => {
+    const match = citationRe.exec(sentence);
+    if (!match) return <li key={key}>{sentence}</li>;
+    const quote = flatQuotes[Number(match[1]) - 1];
+    const body = sentence.slice(0, match.index);
+    return (
+      <li key={key} className="font-read">
+        {body}
+        {quote ? (
+          <a href={linkFor(kindOf(quote.sourceId), quote.sourceId)}>
+            [{match[1]}]{match[2]}
+          </a>
+        ) : (
+          `[${match[1]}]${match[2]}`
+        )}
+      </li>
+    );
+  };
 
   return (
     <Panel tone="mint" title="🌱 Prep">
@@ -81,6 +132,33 @@ export function Prep({
                 </ul>
               </div>
             ))}
+
+            {hasCrisis ? (
+              <p className="font-read">{words.crisisLine}</p>
+            ) : canWrite ? (
+              <div className="font-read">
+                {!confirmedDownload && !note ? (
+                  <button
+                    type="button"
+                    className="font-pixel text-sm underline"
+                    onClick={() => {
+                      if (window.confirm(words.writeNoteConfirm)) {
+                        setConfirmedDownload(true);
+                        void handleWriteNote();
+                      }
+                    }}
+                  >
+                    {words.writeNote}
+                  </button>
+                ) : writing ? (
+                  <p className="text-ink-soft">{words.writingNote}</p>
+                ) : note && note.length > 0 ? (
+                  <ul className="space-y-1">{note.map((sentence, i) => renderSentence(sentence, i))}</ul>
+                ) : note ? (
+                  <p className="text-ink-soft">{words.noteEmpty}</p>
+                ) : null}
+              </div>
+            ) : null}
           </div>
         ))}
     </Panel>
