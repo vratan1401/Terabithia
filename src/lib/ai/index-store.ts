@@ -93,12 +93,26 @@ async function sealRow(row: Stored): Promise<Row> {
   };
 }
 
+async function walkUserRange(userId: string): Promise<{ key: string; row: Row }[]> {
+  const out: { key: string; row: Row }[] = [];
+  await tx<void>("readonly", (s) => {
+    const req = s.openCursor(userRange(userId));
+    req.onsuccess = () => {
+      const cursor = req.result;
+      if (cursor) {
+        out.push({ key: String(cursor.key), row: cursor.value as Row });
+        cursor.continue();
+      }
+    };
+    return req as unknown as IDBRequest<void>;
+  });
+  return out;
+}
+
 export async function loadIndex(userId: string): Promise<Stored[]> {
   try {
-    const range = userRange(userId);
-    const keys = await tx<IDBValidKey[]>("readonly", (s) => s.getAllKeys(range));
-    const values = await tx<Row[]>("readonly", (s) => s.getAll(range));
-    return Promise.all(values.map((row, i) => openRow(String(keys[i]), row)));
+    const entries = await walkUserRange(userId);
+    return Promise.all(entries.map((e) => openRow(e.key, e.row)));
   } catch {
     const prefix = `${userId}:`;
     const rows: Promise<Stored>[] = [];
@@ -130,17 +144,18 @@ export async function putChunks(userId: string, rows: Stored[]): Promise<void> {
 export async function dropSources(userId: string, ids: string[]): Promise<void> {
   const idSet = new Set(ids);
   try {
-    const range = userRange(userId);
-    const keys = await tx<IDBValidKey[]>("readonly", (s) => s.getAllKeys(range));
-    const values = await tx<Row[]>("readonly", (s) => s.getAll(range));
-    const toDelete = keys.filter((_, i) => idSet.has(values[i].sourceId));
-    if (toDelete.length > 0) {
-      await tx<undefined>("readwrite", (s) => {
-        let last: IDBRequest<undefined>;
-        for (const k of toDelete) last = s.delete(k);
-        return last!;
-      });
-    }
+    await tx<void>("readwrite", (s) => {
+      const req = s.openCursor(userRange(userId));
+      req.onsuccess = () => {
+        const cursor = req.result;
+        if (cursor) {
+          const row = cursor.value as Row;
+          if (idSet.has(row.sourceId)) cursor.delete();
+          cursor.continue();
+        }
+      };
+      return req as unknown as IDBRequest<void>;
+    });
   } catch {
     const prefix = `${userId}:`;
     for (const key of Array.from(memory.keys())) {

@@ -1,17 +1,18 @@
 import type { Source } from "./chunk";
+import type { Stored } from "./index-store";
 
 export function planSync(
   sources: Pick<Source, "id" | "updatedAt">[],
-  stored: { sourceId: string; updatedAt: string }[],
+  stored: Pick<Stored, "sourceId" | "updatedAt">[],
 ): { embed: string[]; drop: string[] } {
-  const storedBywId = new Map(stored.map((s) => [s.sourceId, s.updatedAt]));
+  const storedById = new Map(stored.map((s) => [s.sourceId, s.updatedAt]));
   const sourceIds = new Set(sources.map((s) => s.id));
 
   const embed: string[] = [];
   const drop: string[] = [];
 
   for (const source of sources) {
-    const storedUpdatedAt = storedBywId.get(source.id);
+    const storedUpdatedAt = storedById.get(source.id);
     if (storedUpdatedAt === undefined) {
       embed.push(source.id);
     } else if (storedUpdatedAt !== source.updatedAt) {
@@ -20,7 +21,7 @@ export function planSync(
     }
   }
 
-  for (const id of storedBywId.keys()) {
+  for (const id of storedById.keys()) {
     if (!sourceIds.has(id) && !drop.includes(id)) drop.push(id);
   }
 
