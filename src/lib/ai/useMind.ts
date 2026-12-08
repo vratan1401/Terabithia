@@ -6,6 +6,7 @@ import { openValue, unlockedUserId, useUnlocked } from "@/lib/vault/store";
 import type { BringUp, Entry, Session } from "@/lib/types";
 import { chunk, toSources } from "./chunk";
 import { embed } from "./embedder";
+import { fetchAll } from "./fetch-all";
 import { dropSources, loadIndex, putChunks, type Stored } from "./index-store";
 import { planSync } from "./sync";
 import { search as rankSearch, type Hit } from "./rank";
@@ -37,20 +38,17 @@ export function useMind(): {
     (async () => {
       try {
         const supabase = createClient();
-        const [{ data: entries, error: entriesError }, { data: sessions, error: sessionsError }, { data: bringUp, error: bringUpError }] =
-          await Promise.all([
-            supabase.from("entries").select("*").is("deleted_at", null),
-            supabase.from("sessions").select("*").is("deleted_at", null),
-            supabase.from("bring_up").select("*").is("deleted_at", null),
-          ]);
-        if (entriesError) throw entriesError;
-        if (sessionsError) throw sessionsError;
-        if (bringUpError) throw bringUpError;
+        // Ordered by id so offset pages are stable; fetchAll reads every row (no silent cap).
+        const [entries, sessions, bringUp] = await Promise.all([
+          fetchAll<Entry>((from, to) => supabase.from("entries").select("*").is("deleted_at", null).order("id").range(from, to)),
+          fetchAll<Session>((from, to) => supabase.from("sessions").select("*").is("deleted_at", null).order("id").range(from, to)),
+          fetchAll<BringUp>((from, to) => supabase.from("bring_up").select("*").is("deleted_at", null).order("id").range(from, to)),
+        ]);
         if (cancelled) return;
 
         const today = new Date().toISOString().slice(0, 10);
         const sources = await toSources(
-          { entries: (entries ?? []) as Entry[], sessions: (sessions ?? []) as Session[], bringUp: (bringUp ?? []) as BringUp[] },
+          { entries, sessions, bringUp },
           openValue,
           today,
         );

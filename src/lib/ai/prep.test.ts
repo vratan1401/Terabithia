@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { chunk, type Source } from "./chunk";
 import type { Stored } from "./index-store";
 import { crisisInWindow, crisisQuotesInWindow, inPrepWindow } from "./prep";
 
@@ -80,5 +81,40 @@ describe("crisisInWindow (D7)", () => {
     ];
     expect(crisisInWindow(items, "2026-12-01", false)).toBe(false);
     expect(crisisInWindow(items, "2026-12-01", true)).toBe(true);
+  });
+
+  it("catches a phrase that chunk() splits across two chunks of one source", () => {
+    const filler = "The week was long and work kept piling up on my desk. ".repeat(10).trim() + " It rained.";
+    const source: Source = {
+      kind: "entry",
+      id: "split",
+      updatedAt: "2026-12-02T09:00:00Z",
+      date: "2026-12-02T09:00:00Z",
+      heavy: false,
+      text: `${filler}\n\nand honestly I just want to\n\ndie. That is how it feels.`,
+    };
+    const chunks = chunk(source);
+    expect(chunks.length).toBeGreaterThan(1);
+    expect(chunks.some((c) => c.text.endsWith("I just want to"))).toBe(true);
+    expect(chunks.some((c) => c.text.startsWith("die."))).toBe(true);
+
+    // Stored in reverse to show the check orders chunks by n, not by index order.
+    const items: Stored[] = chunks
+      .map((c) => ({
+        key: `u:${c.sourceId}:${c.n}`,
+        sourceId: c.sourceId,
+        n: c.n,
+        updatedAt: source.updatedAt,
+        date: source.date,
+        heavy: source.heavy,
+        kind: source.kind,
+        text: c.text,
+        vec: new Float32Array(3),
+      }))
+      .reverse();
+    expect(crisisInWindow(items, "2026-12-01", false)).toBe(true);
+    const quotes = crisisQuotesInWindow(items, "2026-12-01", false);
+    expect(quotes.map((q) => q.sourceId)).toEqual(["split"]);
+    expect(quotes[0].text).toContain("want to\n\ndie.");
   });
 });
