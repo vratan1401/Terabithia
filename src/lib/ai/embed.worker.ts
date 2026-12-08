@@ -2,6 +2,7 @@ import { env, pipeline } from "@huggingface/transformers";
 
 // D1: the model is self-hosted (fetched at build time by scripts/ai/fetch-models.mjs into
 // /public/models/) and never fetched from Hugging Face's CDN at runtime.
+env.allowLocalModels = true;
 env.allowRemoteModels = false;
 env.localModelPath = "/models/";
 

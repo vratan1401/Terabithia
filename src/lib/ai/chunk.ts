@@ -1,4 +1,5 @@
-import type { BringUp, Entry, Session } from "@/lib/types";
+import type { BringUp, Entry, GuideMode, Session } from "@/lib/types";
+import { daysBetween } from "@/lib/dates";
 
 export type Source = {
   kind: "entry" | "session" | "bring_up";
@@ -10,6 +11,24 @@ export type Source = {
 };
 
 export type Chunk = { sourceId: string; n: number; text: string };
+
+const PREP_WINDOW_DAYS = 14;
+
+function daysBeforeISO(today: string, days: number): string {
+  const d = new Date(Date.parse(today + "T00:00:00Z") - days * 86_400_000);
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * Where "what's come up" starts counting from: the last session's date in therapist mode
+ * (ignoring a session logged in the future), or 14 days back otherwise.
+ */
+export function prepWindow(latestSession: string | null, mode: GuideMode, today: string): string {
+  const fallback = daysBeforeISO(today, PREP_WINDOW_DAYS);
+  if (mode !== "therapist") return fallback;
+  if (!latestSession || daysBetween(latestSession, today) < 0) return fallback;
+  return latestSession;
+}
 
 export function eligible(
   row: Pick<Entry, "deleted_at" | "unlock_at" | "sealed">,

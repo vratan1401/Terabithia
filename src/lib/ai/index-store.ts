@@ -1,6 +1,8 @@
 import { onLock, openValue, sealValue } from "@/lib/vault/store";
 import { textToVec, vecToText } from "./vec";
 
+export type StoredKind = "entry" | "session" | "bring_up";
+
 export type Stored = {
   key: string;
   sourceId: string;
@@ -8,6 +10,7 @@ export type Stored = {
   updatedAt: string;
   date: string;
   heavy: boolean;
+  kind: StoredKind;
   text: string;
   vec: Float32Array;
 };
@@ -18,6 +21,7 @@ type Row = {
   updatedAt: string;
   date: string;
   heavy: boolean;
+  kind: StoredKind;
   text: string;
   vec: string;
 };
@@ -76,6 +80,7 @@ async function openRow(key: string, row: Row): Promise<Stored> {
     updatedAt: row.updatedAt,
     date: row.date,
     heavy: row.heavy,
+    kind: row.kind,
     text,
     vec: vecText ? textToVec(vecText) : new Float32Array(0),
   };
@@ -88,6 +93,7 @@ async function sealRow(row: Stored): Promise<Row> {
     updatedAt: row.updatedAt,
     date: row.date,
     heavy: row.heavy,
+    kind: row.kind,
     text: await sealValue(row.text),
     vec: await sealValue(vecToText(row.vec)),
   };

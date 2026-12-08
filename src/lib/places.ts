@@ -3,7 +3,7 @@
 // Adding a place: add it here, draw its building/room in src/components/game/maps, add its route
 // folder under src/app/(world). See docs/ADDING_A_PLACE.md.
 
-export type PlaceId = "house" | "lab" | "harbour" | "archive" | "book";
+export type PlaceId = "house" | "lab" | "harbour" | "archive" | "book" | "shaman";
 
 type Words = { emoji: string; label: string };
 
@@ -55,6 +55,12 @@ export const PLACES: readonly Place[] = [
     href: "/book",
     menu: { emoji: "📖", label: "Book" },
     bar: { emoji: "📖", label: "Book" },
+  },
+  {
+    id: "shaman",
+    href: "/shaman",
+    menu: { emoji: "🧘", label: "Shaman" },
+    bar: { emoji: "🧘", label: "Shaman" },
   },
 ];
 

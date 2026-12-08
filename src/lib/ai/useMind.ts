@@ -93,6 +93,7 @@ export function useMind(): {
                 updatedAt: source.updatedAt,
                 date: source.date,
                 heavy: source.heavy,
+                kind: source.kind,
                 text: c.text,
                 vec: vecs[j],
               };
@@ -114,6 +115,7 @@ export function useMind(): {
 
     return () => {
       cancelled = true;
+      started.current = false;
     };
   }, [unlocked]);
 

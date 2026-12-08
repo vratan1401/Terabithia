@@ -51,6 +51,21 @@ exports[`words > self-guided never mentions a therapist 1`] = `
     "showFormat": false,
     "subtitle": "Reflection check-ins, practice, and things to think about.",
   },
+  "shaman": {
+    "heavyLabel": "Include heavy pages",
+    "noResults": "No matches yet. Try different words.",
+    "openBringUp": "Open in the Lab",
+    "openEntry": "Open in My House",
+    "openSession": "Open the check-in",
+    "preparing": "Getting things set up, just this once. This all stays on your device.",
+    "searchButton": "Search",
+    "searchLabel": "Search by meaning",
+    "searchPlaceholder": "felt left out, couldn't sleep, proud of myself…",
+    "sinceHeading": "Since 12 Nov 2026, undefined things came up.",
+    "subtitle": "Search what you've written by meaning, and see what's come up since you last checked in.",
+    "themesEmpty": "Nothing's come up yet. Keep writing and check back.",
+    "title": "The Shaman",
+  },
 }
 `;
 
@@ -104,6 +119,21 @@ exports[`words > with a therapist 1`] = `
     "sessionsTitle": "🗓️ Sessions",
     "showFormat": true,
     "subtitle": "Sessions, homework, and things to bring up next time.",
+  },
+  "shaman": {
+    "heavyLabel": "Include heavy pages",
+    "noResults": "No matches yet. Try different words.",
+    "openBringUp": "Open in the Lab",
+    "openEntry": "Open in My House",
+    "openSession": "Open the session",
+    "preparing": "Getting things set up, just this once. This all stays on your device.",
+    "searchButton": "Search",
+    "searchLabel": "Search by meaning",
+    "searchPlaceholder": "felt left out, couldn't sleep, proud of myself…",
+    "sinceHeading": "Since your last session (12 Nov 2026), undefined things came up.",
+    "subtitle": "Search what you've written by meaning, and see what's come up since your last session.",
+    "themesEmpty": "Nothing's come up yet. Keep writing and check back.",
+    "title": "The Shaman",
   },
 }
 `;

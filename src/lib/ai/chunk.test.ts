@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chunk, eligible, toSources } from "./chunk";
+import { chunk, eligible, prepWindow, toSources } from "./chunk";
 
 describe("eligible", () => {
   const base = { deleted_at: null, unlock_at: null, sealed: false };
@@ -196,6 +196,24 @@ describe("toSources", () => {
       "2026-01-05",
     );
     expect(out).toHaveLength(0);
+  });
+});
+
+describe("prepWindow", () => {
+  it("returns the session date in therapist mode", () => {
+    expect(prepWindow("2026-01-10", "therapist", "2026-01-20")).toBe("2026-01-10");
+  });
+
+  it("returns 14 days back in self mode, ignoring the session date", () => {
+    expect(prepWindow("2026-01-10", "self", "2026-01-20")).toBe("2026-01-06");
+  });
+
+  it("returns 14 days back in therapist mode with no session", () => {
+    expect(prepWindow(null, "therapist", "2026-01-20")).toBe("2026-01-06");
+  });
+
+  it("ignores a future session date in therapist mode", () => {
+    expect(prepWindow("2026-01-25", "therapist", "2026-01-20")).toBe("2026-01-06");
   });
 });
 

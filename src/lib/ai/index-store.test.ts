@@ -15,6 +15,7 @@ function row(sourceId: string, n: number, text: string): Stored {
     updatedAt: "2026-01-01",
     date: "2026-01-01",
     heavy: false,
+    kind: "entry",
     text,
     vec: new Float32Array([1, 2, 3]),
   };

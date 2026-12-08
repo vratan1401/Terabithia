@@ -7,12 +7,14 @@
 import type { GuideMode } from "@/lib/types";
 import { typeLabels } from "./entries";
 import { labWords } from "./lab";
+import { shamanWords } from "./shaman";
 
 export { TYPE_LABELS, typeLabels } from "./entries";
 export { labWords, type LabWords } from "./lab";
+export { shamanWords, type ShamanWords } from "./shaman";
 export { countsLine, type Counts } from "./world";
 
 /** All the mode-dependent words for one guide mode. */
 export function words(mode: GuideMode) {
-  return { lab: labWords(mode), entryTypes: typeLabels(mode) };
+  return { lab: labWords(mode), entryTypes: typeLabels(mode), shaman: shamanWords(mode) };
 }

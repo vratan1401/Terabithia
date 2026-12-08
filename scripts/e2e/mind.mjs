@@ -1,4 +1,4 @@
-// The Shaman: /shaman loads the model, indexes the guest seed, finds "felt left out", and
+// The Shaman: /shaman loads the model, indexes the seeded sample pages, finds a search match, and
 // locks away with the vault (no results left in the DOM once locked).
 import { BASE, check, open, shot, summary, visit } from "./lib.mjs";
 
@@ -13,7 +13,7 @@ try {
   await visit(page, "/shaman");
   check(results, "shaman: reaches ready", await until(() => page.getByText("ready", { exact: false }).isVisible().catch(() => page.locator('[data-mind-status="ready"]').isVisible())));
 
-  await page.getByRole("textbox", { name: /search|ask|felt/i }).first().fill("felt left out");
+  await page.getByRole("textbox", { name: /search|ask|meaning/i }).first().fill("ZQX old body");
   await page.keyboard.press("Enter");
   const hits = page.locator('[data-hit]');
   check(results, "shaman: search returns at least one hit", await until(async () => (await hits.count()) >= 1));
@@ -30,7 +30,7 @@ try {
   await page.goto(BASE + "/shaman"); await page.waitForLoadState("networkidle");
   check(results, "shaman: reopening while locked shows the lock screen", await locked());
   const bodyText = await page.locator("body").innerText();
-  check(results, "shaman: no results in the DOM while locked", !(await page.locator('[data-hit]').count()) && !/felt left out/i.test(bodyText));
+  check(results, "shaman: no results in the DOM while locked", !(await page.locator('[data-hit]').count()) && !/ZQX old/i.test(bodyText));
   await shot(page, `${LABEL}-shaman`);
 } catch (e) {
   check(results, "mind run finished", false, e.message.split("\n")[0]);

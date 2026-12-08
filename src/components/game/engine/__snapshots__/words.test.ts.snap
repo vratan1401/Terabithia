@@ -108,6 +108,12 @@ exports[`menu > is the same in every mode and theme 1`] = `
       "label": "Book",
     },
     {
+      "emoji": "🧘",
+      "href": "/shaman",
+      "id": "shaman",
+      "label": "Shaman",
+    },
+    {
       "emoji": "🐾",
       "href": "/settings#companion",
       "id": "companion",
@@ -162,6 +168,12 @@ exports[`menu > is the same in every mode and theme 1`] = `
       "href": "/book",
       "id": "book",
       "label": "Book",
+    },
+    {
+      "emoji": "🧘",
+      "href": "/shaman",
+      "id": "shaman",
+      "label": "Shaman",
     },
     {
       "emoji": "🐾",
