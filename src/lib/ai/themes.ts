@@ -23,8 +23,6 @@ const STOPWORDS = new Set([
   "up", "down", "out", "off", "over", "again", "like", "get", "got",
 ]);
 
-const QUOTE_CAP = 2;
-
 type Sentence = { sourceId: string; date: string; text: string; vec: Float32Array };
 
 type Cluster = { sum: Float32Array; centroid: Float32Array; count: number; members: Sentence[] };
@@ -82,7 +80,6 @@ export function themes(
     quotes: cluster.members
       .map((m) => ({ sourceId: m.sourceId, text: m.text, date: m.date, sim: cosine(m.vec, cluster.centroid) }))
       .sort((a, b) => b.sim - a.sim)
-      .slice(0, QUOTE_CAP)
       .map(({ sourceId, text, date }) => ({ sourceId, text, date })),
   }));
 }

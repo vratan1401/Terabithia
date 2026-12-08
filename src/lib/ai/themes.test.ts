@@ -29,10 +29,10 @@ describe("themes", () => {
     ];
     const result = themes(sentences);
     expect(result.length).toBe(2);
-    expect(result[0].quotes.length).toBeLessThanOrEqual(2);
-    expect(result[0].quotes.length).toBe(result[0].quotes.length);
     expect(result[0].label).toBe("Sleep");
+    expect(result[0].quotes.map((q) => q.sourceId).sort()).toEqual(["a", "b", "c"]);
     expect(result[1].label).toBe("Work");
+    expect(result[1].quotes.map((q) => q.sourceId).sort()).toEqual(["d", "e"]);
     expect(result[0].quotes[0].sourceId).toBe("b");
   });
 });
