@@ -115,17 +115,59 @@ async function walkUserRange(userId: string): Promise<{ key: string; row: Row }[
   return out;
 }
 
+async function deleteRow(key: string): Promise<void> {
+  try {
+    await tx<void>("readwrite", (s) => s.delete(key) as unknown as IDBRequest<void>);
+  } catch {
+    memory.delete(key);
+  }
+}
+
+async function openRowOrDrop(key: string, row: Row): Promise<Stored | null> {
+  try {
+    return await openRow(key, row);
+  } catch {
+    // Sealed with a content key that no longer matches (e.g. after "Start over"). Drop it so
+    // it doesn't fail every future load.
+    await deleteRow(key);
+    return null;
+  }
+}
+
 export async function loadIndex(userId: string): Promise<Stored[]> {
   try {
     const entries = await walkUserRange(userId);
-    return Promise.all(entries.map((e) => openRow(e.key, e.row)));
+    const rows = await Promise.all(entries.map((e) => openRowOrDrop(e.key, e.row)));
+    return rows.filter((r): r is Stored => r !== null);
   } catch {
     const prefix = `${userId}:`;
-    const rows: Promise<Stored>[] = [];
+    const rows: Promise<Stored | null>[] = [];
     for (const [key, row] of memory) {
-      if (key.startsWith(prefix)) rows.push(openRow(key, row));
+      if (key.startsWith(prefix)) rows.push(openRowOrDrop(key, row));
     }
-    return Promise.all(rows);
+    const resolved = await Promise.all(rows);
+    return resolved.filter((r): r is Stored => r !== null);
+  }
+}
+
+export async function clearIndex(userId: string): Promise<void> {
+  try {
+    await tx<void>("readwrite", (s) => {
+      const req = s.openCursor(userRange(userId));
+      req.onsuccess = () => {
+        const cursor = req.result;
+        if (cursor) {
+          cursor.delete();
+          cursor.continue();
+        }
+      };
+      return req as unknown as IDBRequest<void>;
+    });
+  } catch {
+    const prefix = `${userId}:`;
+    for (const key of Array.from(memory.keys())) {
+      if (key.startsWith(prefix)) memory.delete(key);
+    }
   }
 }
 

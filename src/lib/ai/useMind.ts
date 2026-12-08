@@ -57,49 +57,55 @@ export function useMind(): {
         if (cancelled) return;
 
         const stored = await loadIndex(userId);
-        const storedBySource = new Map<string, { sourceId: string; n: number }[]>();
-        for (const row of stored) {
-          const list = storedBySource.get(row.sourceId) ?? [];
-          list.push(row);
-          storedBySource.set(row.sourceId, list);
-        }
-        const storedUpdatedAt = new Map(stored.map((s) => [s.sourceId, s.updatedAt]));
-        const plan = planSync(sources, Array.from(storedUpdatedAt, ([sourceId, updatedAt]) => ({ sourceId, updatedAt })));
+        const plan = planSync(
+          sources.map((s) => ({ id: s.id, updatedAt: s.updatedAt, chunkCount: chunk(s).length })),
+          stored.map((s) => ({ sourceId: s.sourceId, updatedAt: s.updatedAt })),
+        );
 
         if (plan.drop.length > 0) await dropSources(userId, plan.drop);
 
         const sourcesById = new Map(sources.map((s) => [s.id, s]));
-        const chunks = plan.embed.flatMap((id) => {
-          const source = sourcesById.get(id);
-          return source ? chunk(source) : [];
-        });
+        // Chunks are grouped and stored per source (not flattened across a flat batch size):
+        // if the effect is cancelled or embedding errors partway through a source, that source
+        // must not end up with a stored updatedAt but missing chunks, which would make the next
+        // sync believe it is already fully indexed.
+        const chunksBySource = plan.embed
+          .map((id) => ({ id, chunks: chunk(sourcesById.get(id)!) }))
+          .filter((s) => sourcesById.has(s.id));
+        const totalChunks = chunksBySource.reduce((n, s) => n + s.chunks.length, 0);
 
-        if (chunks.length > 0) {
+        if (totalChunks > 0) {
           setStatus("loading-model");
-          setProgress({ done: 0, total: chunks.length });
+          setProgress({ done: 0, total: totalChunks });
 
           const BATCH = 16;
-          for (let i = 0; i < chunks.length; i += BATCH) {
+          for (const { id, chunks } of chunksBySource) {
             if (cancelled) return;
-            setStatus("indexing");
-            const batch = chunks.slice(i, i + BATCH);
-            const vecs = await embed(batch.map((c) => c.text));
-            const rows: Stored[] = batch.map((c, j) => {
-              const source = sourcesById.get(c.sourceId)!;
-              return {
-                key: `${userId}:${c.sourceId}:${c.n}`,
-                sourceId: c.sourceId,
-                n: c.n,
-                updatedAt: source.updatedAt,
-                date: source.date,
-                heavy: source.heavy,
-                kind: source.kind,
-                text: c.text,
-                vec: vecs[j],
-              };
-            });
+            const source = sourcesById.get(id)!;
+            const rows: Stored[] = [];
+            for (let i = 0; i < chunks.length; i += BATCH) {
+              if (cancelled) return;
+              setStatus("indexing");
+              const batch = chunks.slice(i, i + BATCH);
+              const vecs = await embed(batch.map((c) => c.text));
+              batch.forEach((c, j) => {
+                rows.push({
+                  key: `${userId}:${c.sourceId}:${c.n}`,
+                  sourceId: c.sourceId,
+                  n: c.n,
+                  updatedAt: source.updatedAt,
+                  date: source.date,
+                  heavy: source.heavy,
+                  kind: source.kind,
+                  text: c.text,
+                  vec: vecs[j],
+                });
+              });
+              setProgress((p) => ({ done: p.done + batch.length, total: p.total }));
+            }
+            // Only write once the whole source's chunks are embedded, so a cancelled/failed
+            // source never gets a partial, falsely-"unchanged" entry.
             await putChunks(userId, rows);
-            setProgress((p) => ({ done: p.done + batch.length, total: p.total }));
           }
         }
 

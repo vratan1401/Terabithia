@@ -55,6 +55,10 @@ describe("crisis", () => {
   it("does not match ordinary text", () => {
     expect(crisis("I slept badly and work felt heavy.")).toBe(false);
   });
+
+  it("matches a curly apostrophe produced by iOS/macOS autocorrect", () => {
+    expect(crisis("I don’t want to live anymore")).toBe(true);
+  });
 });
 
 describe("buildPrompt", () => {

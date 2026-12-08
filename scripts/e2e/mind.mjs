@@ -1,6 +1,7 @@
 // The Shaman: /shaman loads the model, indexes the seeded sample pages, finds a paraphrase by
 // meaning (no shared words with the source text — proves embedding search, not substring match),
-// and locks away with the vault (no results left in the DOM once locked).
+// ranks it first (not just "some hit came back"), and locks away with the vault (no results left
+// in the DOM once locked).
 import { BASE, check, open, shot, summary, visit } from "./lib.mjs";
 
 const LABEL = process.argv[2] ?? "run";
@@ -14,10 +15,14 @@ try {
   await visit(page, "/shaman");
   check(results, "shaman: reaches ready", await until(() => page.getByText("ready", { exact: false }).isVisible().catch(() => page.locator('[data-mind-status="ready"]').isVisible())));
 
-  await page.getByRole("textbox", { name: /search|ask|meaning/i }).first().fill("left out socially");
+  await page.getByRole("textbox", { name: /search|ask|meaning/i }).first().fill("felt disconnected from everyone else at a social gathering");
   await page.keyboard.press("Enter");
   const hits = page.locator('[data-hit]');
   check(results, "shaman: search returns at least one hit", await until(async () => (await hits.count()) >= 1));
+  // Ranking check (not just "something came back"): the top hit must be the seeded party/
+  // left-out entry (account.mjs --with-plaintext), not some other unrelated row.
+  const firstHitText = await hits.first().innerText();
+  check(results, "shaman: top hit is the party/left-out entry", /invisible and alone/i.test(firstHitText));
 
   await page.goto(BASE + "/settings"); await page.waitForLoadState("networkidle");
   if (await locked()) {

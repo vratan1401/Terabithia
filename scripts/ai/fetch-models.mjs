@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Downloads the self-hosted embedding model into public/models so it ships
 // with the app build instead of being fetched from Hugging Face at runtime.
-import { createWriteStream, existsSync, mkdirSync } from "node:fs";
+import { copyFileSync, createWriteStream, existsSync, mkdirSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { pipeline } from "node:stream/promises";
 
@@ -38,4 +38,20 @@ async function fetchFile(file) {
 
 for (const file of FILES) {
   await fetchFile(file);
+}
+
+// D1: the ONNX runtime's own WASM backend must also be first-party, not fetched from jsDelivr
+// (transformers.js's default) on every visit. Copy whatever backend files the installed
+// @huggingface/transformers package actually ships.
+const onnxSrcDir = join(process.cwd(), "node_modules", "@huggingface", "transformers", "dist");
+const onnxOutDir = join(process.cwd(), "public", "models", "ort");
+mkdirSync(onnxOutDir, { recursive: true });
+const ortFiles = readdirSync(onnxSrcDir).filter((f) => /^ort-wasm.*\.(mjs|wasm)$/.test(f));
+if (ortFiles.length === 0) {
+  throw new Error(`no ort-wasm runtime files found in ${onnxSrcDir}`);
+}
+for (const file of ortFiles) {
+  const dest = join(onnxOutDir, file);
+  copyFileSync(join(onnxSrcDir, file), dest);
+  console.log(`copied onnx runtime: ${file}`);
 }

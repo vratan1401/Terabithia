@@ -21,7 +21,8 @@ const CRISIS_PATTERNS = [
 ];
 
 export function crisis(text: string): boolean {
-  return CRISIS_PATTERNS.some((pattern) => pattern.test(text));
+  const normalized = text.replace(/[‘’ʼ]/g, "'");
+  return CRISIS_PATTERNS.some((pattern) => pattern.test(normalized));
 }
 
 export function buildPrompt(themeList: Theme[]): { system: string; user: string; quotes: string[] } {

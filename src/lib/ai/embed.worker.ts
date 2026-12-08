@@ -5,6 +5,8 @@ import { env, pipeline } from "@huggingface/transformers";
 env.allowLocalModels = true;
 env.allowRemoteModels = false;
 env.localModelPath = "/models/";
+// D1: the ONNX runtime's own WASM backend is self-hosted too (not transformers.js's jsDelivr default).
+if (env.backends.onnx.wasm) env.backends.onnx.wasm.wasmPaths = "/models/ort/";
 
 type Request = { id: number; texts: string[] };
 type Response = { id: number; vecs: number[][] } | { id: number; error: string };

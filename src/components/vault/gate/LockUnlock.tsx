@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { FarmOverlay } from "@/components/SaveButton";
 import { DialogBox, Field, PixelButton, TextInput } from "@/components/ui";
 import { WrongSecretError, rewrapWithPhrase, unlockWithPhrase, unlockWithRecovery } from "@/lib/vault/crypto";
+import { clearIndex } from "@/lib/ai/index-store";
 import { clearAllDrafts } from "@/lib/vault/drafts";
 import { liveVault } from "@/lib/vault/live";
 import { forgetDevice, rememberOnDevice, setUnlocked } from "@/lib/vault/store";
@@ -107,6 +108,7 @@ export function LockUnlock({
       await startOver(confirm);
       await forgetDevice();
       clearAllDrafts(userId); // made with the old lock: unreadable now
+      await clearIndex(userId); // sealed with the old lock too
       router.refresh();
     } catch (err) {
       setMsg(err instanceof Error ? err.message : "Couldn't start over.");
@@ -122,6 +124,7 @@ export function LockUnlock({
       await startOver("START OVER");
       await forgetDevice();
       clearAllDrafts(userId);
+      await clearIndex(userId);
       router.refresh();
     } catch {
       setMsg("Couldn't reset the guest town. Please try again.");

@@ -241,7 +241,7 @@ Full plan and script: `ONBOARDING_PLAN.md`.
 - Toolbox (skills learned)
 - Gentle milestones + Milestones Hall
 
-### v0.4: "The Shaman" (Dec 2026) ✅ shipped
+### v0.4: "The Shaman" (Dec 2026) — verified, pending merge
 - On-device semantic search over entries, sessions and bring-ups (embedding model runs fully in
   the browser; nothing with user text is sent anywhere) — `src/lib/ai/`
 - `/shaman` place: search by meaning, "what's come up since last time", theme summaries

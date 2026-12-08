@@ -1,7 +1,7 @@
 import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it } from "vitest";
 import { setUnlocked, lockTab } from "@/lib/vault/store";
-import { dropSources, loadIndex, putChunks, type Stored } from "./index-store";
+import { clearIndex, dropSources, loadIndex, putChunks, type Stored } from "./index-store";
 
 async function makeKey(): Promise<CryptoKey> {
   return crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, true, ["encrypt", "decrypt"]);
@@ -84,5 +84,29 @@ describe("index-store (real IndexedDB)", () => {
     setUnlocked(await makeKey(), "user-a");
     const afterLock = await loadIndex("user-a");
     expect(afterLock).toHaveLength(0);
+  });
+
+  it("drops rows that fail to decrypt under a rotated content key instead of throwing", async () => {
+    setUnlocked(await makeKey(), "user-a");
+    await putChunks("user-a", [row("entry-1", 0, "sealed with the old key")]);
+
+    lockTab();
+    // Same userId, new content key (as happens after "Start over" / guest reset).
+    setUnlocked(await makeKey(), "user-a");
+
+    const loaded = await loadIndex("user-a");
+    expect(loaded).toEqual([]);
+
+    // The stale row should have been dropped, not just skipped.
+    const loadedAgain = await loadIndex("user-a");
+    expect(loadedAgain).toEqual([]);
+  });
+
+  it("clearIndex removes every row for a user", async () => {
+    setUnlocked(await makeKey(), "user-a");
+    await putChunks("user-a", [row("entry-1", 0, "a"), row("entry-2", 0, "b")]);
+    await clearIndex("user-a");
+    const loaded = await loadIndex("user-a");
+    expect(loaded).toEqual([]);
   });
 });

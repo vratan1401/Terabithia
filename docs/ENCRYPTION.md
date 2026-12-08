@@ -182,14 +182,20 @@ Supabase, so that search works without ever sending entry text anywhere:
 - **What stays readable:** `sourceId`, `n`, `kind`, `date`, `heavy`, `updatedAt` — the same kind of metadata
   the server already sees for the source row (§1's table). `text` and the embedding `vec` are both sealed
   (`tb1:` values); a vector is as revealing as the text it came from, so it gets no exception.
-  The embedding model itself runs from `public/models/` (fetched at build time) and never sends chunk text
-  to a server or a CDN.
+  Both the embedding model's weights and the ONNX runtime that executes it (`ort-wasm-simd-threaded.jsep.{mjs,wasm}`)
+  are fetched at build time into `public/models/` and `public/models/ort/` respectively — the runtime is never
+  fetched from a CDN (transformers.js's own jsDelivr default) at request time, and no chunk text ever leaves
+  the device. The one legitimate remote, opt-in fetch is the generative model's weights for "Write it as a
+  note" (D4) — that is a model-weights download only, never the runtime, and only after the user confirms.
 - **On lock:** `onLock` (registered in `index-store.ts`) clears the in-memory fallback. The IndexedDB rows
   stay on disk as ciphertext, same as every other sealed value — they're unreadable without the content key,
   and are rebuilt locally if the embedding worker's sync decides a source changed in the meantime.
-- **On "Start over" / sign-out:** the index isn't explicitly wiped (it's useless ciphertext without the key,
-  like the rest of IndexedDB-backed state), and a fresh sync after the next unlock replaces stale rows as
-  sources change.
+- **On "Start over" / guest reset:** `clearIndex(userId)` deletes every row for that user from
+  `terabithia-mind` (called alongside `clearAllDrafts`), because "Start over" issues a new content key for
+  the same userId and the old rows would otherwise be undecryptable ciphertext that `loadIndex` can never
+  open again. As a second line of defense, `loadIndex` drops (rather than throws on) any individual row that
+  fails to decrypt, so a stale row from before a key rotation can never wedge the whole index into
+  `status: "error"`.
 - **Quality:** `src/lib/ai/eval/` is an offline harness (`npm run eval:ai`) that embeds a fake fixture with
   the same model and checks recall@3/MRR against a fixed query set — see `PLAN.md` "v0.4 The Shaman" for
   the current numbers.

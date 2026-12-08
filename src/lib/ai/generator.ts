@@ -31,6 +31,8 @@ function getGenerator(onProgress: (p: number) => void): Promise<Generator> {
   if (!generatorPromise) {
     env.allowLocalModels = false;
     env.allowRemoteModels = true;
+    // D1: only the model weights are a remote, opt-in fetch (D4) — the runtime itself is self-hosted.
+    if (env.backends.onnx.wasm) env.backends.onnx.wasm.wasmPaths = "/models/ort/";
     generatorPromise = pipeline("text-generation", MODEL_ID, {
       dtype: "q4f16",
       device: "webgpu",
@@ -74,6 +76,6 @@ export async function writeNote(themeList: Theme[], onProgress: (p: number) => v
     { max_new_tokens: 160, do_sample: false },
   );
 
-  const kept = keepGrounded(extractReply(result), quotes.length);
+  const kept = keepGrounded(extractReply(result), quotes.length).filter((s) => !crisis(s));
   return kept.length > 0 ? kept : null;
 }
