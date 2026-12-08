@@ -91,10 +91,13 @@ function splitParagraphs(text: string): string[] {
     .filter(Boolean);
 }
 
+// Lossless: only whitespace after sentence-ending punctuation is removed, so no text (an
+// unpunctuated tail, "die.I mean it") can fall out of the index and hide from the D7 check.
 function splitSentences(text: string): string[] {
-  const matches = text.match(/[^.!?]+[.!?]+(\s+|$)/g);
-  if (!matches) return [text];
-  return matches.map((s) => s.trim()).filter(Boolean);
+  return text
+    .split(/(?<=[.!?])\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
 }
 
 export function chunk(source: Source, maxChars = 600): Chunk[] {

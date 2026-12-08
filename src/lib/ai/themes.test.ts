@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { crisis } from "./grounded";
 import { splitSentences, themes } from "./themes";
 
 function vec(...xs: number[]): Float32Array {
@@ -35,24 +34,5 @@ describe("themes", () => {
     expect(result[1].label).toBe("Work");
     expect(result[1].quotes.map((q) => q.sourceId).sort()).toEqual(["d", "e"]);
     expect(result[0].quotes[0].sourceId).toBe("b");
-  });
-
-  it("drops a singleton cluster even when its sentence matches crisis language — D7 must not rely on theme-level detection alone", () => {
-    const sentenceRows = [
-      { sourceId: "a", date: "2026-01-01", text: "Sleep has been rough lately.", vec: vec(1, 0, 0) },
-      { sourceId: "b", date: "2026-01-02", text: "Sleep is still a struggle.", vec: vec(0.98, 0.1, 0.1) },
-      { sourceId: "crisis", date: "2026-01-06", text: "I don't want to live anymore tonight.", vec: vec(0, 0, 1) },
-    ];
-    const themeList = themes(sentenceRows);
-
-    // The bug this test guards against: checking only themeList's quotes misses the isolated
-    // crisis sentence entirely, because it never clustered (no similar companion sentence).
-    const flatQuotes = themeList.flatMap((t) => t.quotes);
-    expect(flatQuotes.some((q) => q.sourceId === "crisis")).toBe(false);
-    expect(flatQuotes.some((q) => crisis(q.text))).toBe(false);
-
-    // The fix: checking the full, pre-clustering sentence set (what Prep.tsx now does) still
-    // catches it.
-    expect(sentenceRows.some((s) => crisis(s.text))).toBe(true);
   });
 });

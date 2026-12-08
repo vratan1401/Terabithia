@@ -258,6 +258,22 @@ describe("chunk", () => {
     );
   });
 
+  it("never drops text from a long paragraph, even without a final period or a space after one", () => {
+    const filler = "Sleep has been rough and work is heavy. ".repeat(18);
+    const cases = [
+      filler + "Suicidal again",
+      filler + "I want to die.I mean it. Sleep is bad.",
+      filler + "Weighed 3.5 kg less, want to die... honestly",
+      "...!? " + filler,
+    ];
+    const squash = (s: string) => s.replace(/\s+/g, "");
+    for (const text of cases) {
+      const chunks = chunk({ ...baseSource, text }, 600);
+      expect(chunks.length).toBeGreaterThan(1);
+      expect(squash(chunks.map((c) => c.text).join(""))).toBe(squash(text));
+    }
+  });
+
   it("numbers chunks n = 0..k and defaults maxChars to 600", () => {
     const text = "Short paragraph.";
     const chunks = chunk({ ...baseSource, text });

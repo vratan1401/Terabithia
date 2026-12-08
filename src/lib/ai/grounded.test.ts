@@ -56,6 +56,11 @@ describe("crisis", () => {
     expect(crisis("I slept badly and work felt heavy.")).toBe(false);
   });
 
+  it("matches a phrase broken across a line break or extra spaces", () => {
+    expect(crisis("I want to\ndie")).toBe(true);
+    expect(crisis("better  off\n\ndead")).toBe(true);
+  });
+
   it("matches a curly apostrophe produced by iOS/macOS autocorrect", () => {
     expect(crisis("I don’t want to live anymore")).toBe(true);
   });

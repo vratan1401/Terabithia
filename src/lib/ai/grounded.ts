@@ -21,7 +21,7 @@ const CRISIS_PATTERNS = [
 ];
 
 export function crisis(text: string): boolean {
-  const normalized = text.replace(/[‘’ʼ]/g, "'");
+  const normalized = text.replace(/[‘’ʼ]/g, "'").replace(/\s+/g, " ");
   return CRISIS_PATTERNS.some((pattern) => pattern.test(normalized));
 }
 

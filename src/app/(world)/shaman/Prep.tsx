@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Panel, Tag } from "@/components/ui";
 import { prettyDate } from "@/lib/dates";
 import { embed } from "@/lib/ai/embedder";
 import { canWriteNotes, writeNote } from "@/lib/ai/generator";
-import { crisis } from "@/lib/ai/grounded";
 import type { Stored } from "@/lib/ai/index-store";
 import type { MindStatus } from "@/lib/ai/useMind";
+import { crisisQuotesInWindow, inPrepWindow } from "@/lib/ai/prep";
 import { splitSentences, themes, type Theme } from "@/lib/ai/themes";
 import type { GuideMode } from "@/lib/types";
 import { shamanWords } from "@/lib/wording/shaman";
@@ -27,7 +27,6 @@ export function Prep({
   const words = shamanWords(mode);
   const [includeHeavy, setIncludeHeavy] = useState(false);
   const [themeList, setThemeList] = useState<Theme[] | null>(null);
-  const [crisisQuotes, setCrisisQuotes] = useState<{ sourceId: string; text: string; date: string }[]>([]);
   const [canWrite, setCanWrite] = useState(false);
   const [writing, setWriting] = useState(false);
   const [note, setNote] = useState<string[] | null>(null);
@@ -43,27 +42,12 @@ export function Prep({
     };
   }, []);
 
-  // D7: crisis detection must see every sentence in the prep window, not just the ones that
-  // survive themes()'s clustering — themes() drops any cluster with fewer than 2 members, so an
-  // isolated crisis sentence with no semantically-similar companion would never reach themeList,
-  // and checking themeList alone (as the old code did) would silently miss it. This runs
-  // synchronously off the raw window (no embedding/clustering needed — crisis() is plain regex),
-  // so the crisis line can never lag behind, or depend on, how sentences happen to cluster.
-  useEffect(() => {
-    const inWindow = items.filter((i) => i.date >= startDate && (includeHeavy || !i.heavy));
-    const sentenceRows = inWindow.flatMap((i) =>
-      splitSentences(i.text).map((text) => ({ sourceId: i.sourceId, date: i.date, text })),
-    );
-    setCrisisQuotes(sentenceRows.filter((s) => crisis(s.text)));
-  }, [items, startDate, includeHeavy]);
-
   useEffect(() => {
     if (status !== "ready") return;
     let cancelled = false;
 
     (async () => {
-      const inWindow = items.filter((i) => i.date >= startDate && (includeHeavy || !i.heavy));
-      const sentenceRows = inWindow.flatMap((i) =>
+      const sentenceRows = inPrepWindow(items, startDate, includeHeavy).flatMap((i) =>
         splitSentences(i.text).map((text) => ({ sourceId: i.sourceId, date: i.date, text })),
       );
 
@@ -93,6 +77,12 @@ export function Prep({
   const n = themeList?.reduce((sum, t) => sum + t.quotes.length, 0) ?? 0;
 
   const flatQuotes = themeList?.flatMap((t) => t.quotes) ?? [];
+  // D7: checked over every in-window chunk's full text, independent of clustering and of the
+  // 4-word sentence filter themes use (see crisisQuotesInWindow).
+  const crisisQuotes = useMemo(
+    () => crisisQuotesInWindow(items, startDate, includeHeavy),
+    [items, startDate, includeHeavy],
+  );
   const hasCrisis = crisisQuotes.length > 0;
   // A crisis sentence that also happened to cluster into a theme is already shown above via
   // flatQuotes; only show the rest separately so a safety-relevant quote is never hidden just
@@ -102,7 +92,7 @@ export function Prep({
 
   const handleWriteNote = async () => {
     // Defense in depth: the button that calls this is only rendered when !hasCrisis (full
-    // window, not just clustered quotes — see the effect above), but never generate on a
+    // window, not just clustered quotes), but never generate on a
     // crisis-positive window regardless of how this function came to be called.
     if (!themeList || hasCrisis) return;
     setWriting(true);
