@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { words } from ".";
 
 const flat = (o: object) =>
-  Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === "function" ? v("12 Nov 2026") : v]));
+  Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === "function" ? v("12 Nov 2026", 3) : v]));
 
 describe("words", () => {
   it("with a therapist", () => {

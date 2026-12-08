@@ -26,7 +26,16 @@ if (cmd === "create") {
     // Writing from before the lock existed: the first unlock must seal it (VaultGate → SealExisting).
     const uid = data.user.id;
     const rows = [
-      ["entries", { user_id: uid, type: "journal", title: "ZQX old title", body: "ZQX old body", tags: ["zqx", "old"] }],
+      [
+        "entries",
+        {
+          user_id: uid,
+          type: "journal",
+          title: "ZQX old title",
+          body: "ZQX felt completely invisible and alone at the party last night.",
+          tags: ["zqx", "old"],
+        },
+      ],
       ["anchors", { user_id: uid, emoji: "🌊", name: "ZQX old anchor", why: "ZQX old why", cadence: "daily", source: "self" }],
       ["sessions", { user_id: uid, date: "2026-10-01", prep_notes: "ZQX old prep", takeaways: "ZQX old takeaway" }],
     ];
