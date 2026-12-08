@@ -45,3 +45,6 @@ next-env.d.ts
 # production secrets file
 production.env
 scripts/e2e/.out/
+
+# self-hosted AI models (fetched by scripts/ai/fetch-models.mjs)
+/public/models/
