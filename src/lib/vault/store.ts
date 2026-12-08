@@ -12,6 +12,14 @@ let state: State = null;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
+const lockListeners = new Set<() => void>();
+
+/** Register a listener called whenever this tab locks. Returns an unsubscribe function. */
+export function onLock(fn: () => void): () => void {
+  lockListeners.add(fn);
+  return () => lockListeners.delete(fn);
+}
+
 function subscribe(l: () => void) {
   listeners.add(l);
   return () => listeners.delete(l);
@@ -35,6 +43,7 @@ export function setUnlocked(key: CryptoKey, userId: string) {
 export function lockTab() {
   state = null;
   cache.clear();
+  lockListeners.forEach((l) => l());
   emit();
 }
 
