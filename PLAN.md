@@ -241,6 +241,18 @@ Full plan and script: `ONBOARDING_PLAN.md`.
 - Toolbox (skills learned)
 - Gentle milestones + Milestones Hall
 
+### v0.4: "The Shaman" (Dec 2026) ✅ shipped
+- On-device semantic search over entries, sessions and bring-ups (embedding model runs fully in
+  the browser; nothing with user text is sent anywhere) — `src/lib/ai/`
+- `/shaman` place: search by meaning, "what's come up since last time", theme summaries
+- Optional, opt-in grounded note (user explicitly asks for a short reflection grounded in their
+  own past writing; never automatic)
+- Encrypted local index (IndexedDB, `terabithia-mind`) — see `docs/ENCRYPTION.md` § "The local
+  mind index"
+- Offline quality harness (`npm run eval:ai`, `src/lib/ai/eval/`): recall@3 = 1.0, MRR = 0.89 on
+  the 40-entry fake fixture / 20-query set, well clear of the 0.8 recall@3 bar (default `maxChars`
+  of 600 in `chunk()` already cleared the bar, so no change was needed)
+
 ### v1.0: "One Year In"
 - On-this-day memories (skip heavy-flagged entries)
 - Monthly recap + year-in-review screens

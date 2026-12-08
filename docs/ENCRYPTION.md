@@ -166,7 +166,35 @@ Phases 1–5 ship together (a half-encrypted app is worse than either). 6–7 fo
 - End-to-end with a throwaway test account (done 2026-11-16, local dev against the real project, account deleted after): set up → write in every place → reload → unlock → recovery-key path → change phrase → download everything opens readable.
 - `npx tsc --noEmit && npm run lint && npm run build`, Chrome + Safari.
 
-## 11. Rollout
+## 11. The local mind index
+
+The Shaman (semantic search over the journal, `src/lib/ai/`) keeps its own index, separate from
+Supabase, so that search works without ever sending entry text anywhere:
+
+- **What's stored:** one chunk row per piece of an eligible entry/session/bring-up: `sourceId`, `n` (chunk
+  index), `kind`, `date`, `heavy`, `updatedAt`, the chunk `text`, and its embedding vector (base64, `vec.ts`).
+- **Where:** IndexedDB, database `terabithia-mind`, object store `chunks` (`src/lib/ai/index-store.ts`),
+  keyed `"<userId>:<sourceId>:<n>"` so rows for other accounts on a shared browser profile never overlap.
+  If IndexedDB throws (private windows, storage disabled), it falls back to an in-memory `Map` for that tab
+  only — nothing is written to disk, and the index is empty again on reload.
+- **Which key:** the same non-extractable content key as everything else (§2), via `sealValue`/`openValue`
+  from `src/lib/vault/store.ts`. No separate key is derived for this index.
+- **What stays readable:** `sourceId`, `n`, `kind`, `date`, `heavy`, `updatedAt` — the same kind of metadata
+  the server already sees for the source row (§1's table). `text` and the embedding `vec` are both sealed
+  (`tb1:` values); a vector is as revealing as the text it came from, so it gets no exception.
+  The embedding model itself runs from `public/models/` (fetched at build time) and never sends chunk text
+  to a server or a CDN.
+- **On lock:** `onLock` (registered in `index-store.ts`) clears the in-memory fallback. The IndexedDB rows
+  stay on disk as ciphertext, same as every other sealed value — they're unreadable without the content key,
+  and are rebuilt locally if the embedding worker's sync decides a source changed in the meantime.
+- **On "Start over" / sign-out:** the index isn't explicitly wiped (it's useless ciphertext without the key,
+  like the rest of IndexedDB-backed state), and a fresh sync after the next unlock replaces stale rows as
+  sources change.
+- **Quality:** `src/lib/ai/eval/` is an offline harness (`npm run eval:ai`) that embeds a fake fixture with
+  the same model and checks recall@3/MRR against a fixed query set — see `PLAN.md` "v0.4 The Shaman" for
+  the current numbers.
+
+## 12. Rollout
 
 1. Owner downloads a plaintext backup from the Archive **before** the deploy (safety net).
 2. Run `supabase/migrations/0005_vault.sql` in the SQL editor.
