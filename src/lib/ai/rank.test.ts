@@ -52,7 +52,7 @@ describe("search", () => {
     expect(hits[0].n).toBe(1);
   });
 
-  it("drops scores under 0.25", () => {
+  it("drops scores under 0.45", () => {
     const query = { text: "sleep", vec: vec(1, 0, 0) };
     const items = [{ sourceId: "unrelated", n: 0, text: "nothing related", vec: vec(0, 1, 0) }];
     const hits = search(query, items);

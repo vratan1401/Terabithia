@@ -30,7 +30,7 @@ export function search(
   }
 
   return Array.from(bestBySource.values())
-    .filter((hit) => hit.score >= 0.25)
+    .filter((hit) => hit.score >= 0.45)
     .sort((a, b) => b.score - a.score)
     .slice(0, k);
 }
