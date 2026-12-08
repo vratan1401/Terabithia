@@ -123,13 +123,26 @@ async function deleteRow(key: string): Promise<void> {
   }
 }
 
+// AES-GCM's own auth-tag check fails with a DOMException named "OperationError" when the key
+// doesn't match what the value was sealed with — the one case that means "sealed with a content
+// key that no longer matches (e.g. after 'Start over')" and is safe to drop permanently. Anything
+// else (e.g. openValue's plain `Error("Locked")` when the tab locks mid-load) must NOT delete the
+// row: that's a timing coincidence, not a stale key, and deleting on it would wipe a user's whole
+// index because they happened to hit "Lock now" while a load was in flight.
+function isStaleKeyError(err: unknown): boolean {
+  return err instanceof DOMException && err.name === "OperationError";
+}
+
 async function openRowOrDrop(key: string, row: Row): Promise<Stored | null> {
   try {
     return await openRow(key, row);
-  } catch {
-    // Sealed with a content key that no longer matches (e.g. after "Start over"). Drop it so
-    // it doesn't fail every future load.
-    await deleteRow(key);
+  } catch (err) {
+    if (isStaleKeyError(err)) {
+      await deleteRow(key);
+      return null;
+    }
+    // Not a decrypt failure (e.g. the tab locked mid-load) — skip this row for this call, but
+    // leave it in place so a real load can pick it up later.
     return null;
   }
 }

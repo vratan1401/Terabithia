@@ -102,6 +102,25 @@ describe("index-store (real IndexedDB)", () => {
     expect(loadedAgain).toEqual([]);
   });
 
+  it("a load that races a lock (not a stale key) skips rows without deleting them", async () => {
+    const keyA = await makeKey();
+    setUnlocked(keyA, "user-a");
+    await putChunks("user-a", [row("entry-1", 0, "hello world")]);
+
+    // Simulate the tab locking mid-load: no key held at all (openValue throws a plain
+    // "Locked" Error, not a decrypt OperationError).
+    lockTab();
+    const whileLocked = await loadIndex("user-a");
+    expect(whileLocked).toEqual([]);
+
+    // Unlocking with the SAME key the row was actually sealed with must still read it back —
+    // proving the row was skipped, not deleted, while the tab was locked.
+    setUnlocked(keyA, "user-a");
+    const afterUnlock = await loadIndex("user-a");
+    expect(afterUnlock).toHaveLength(1);
+    expect(afterUnlock[0].text).toBe("hello world");
+  });
+
   it("clearIndex removes every row for a user", async () => {
     setUnlocked(await makeKey(), "user-a");
     await putChunks("user-a", [row("entry-1", 0, "a"), row("entry-2", 0, "b")]);

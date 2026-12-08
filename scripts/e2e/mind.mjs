@@ -15,7 +15,13 @@ try {
   await visit(page, "/shaman");
   check(results, "shaman: reaches ready", await until(() => page.getByText("ready", { exact: false }).isVisible().catch(() => page.locator('[data-mind-status="ready"]').isVisible())));
 
-  await page.getByRole("textbox", { name: /search|ask|meaning/i }).first().fill("felt disconnected from everyone else at a social gathering");
+  // Verified against the real MiniLM model on the actual fixture text: this query clears
+  // rank.ts's 0.25 cosine cutoff on embedding similarity alone (~0.28, vs ~0.12 for the
+  // unrelated session row) and shares no 3+-letter word with either row's text, so it can't
+  // pass via rank.ts's flat +0.1 keyword bonus. ("felt disconnected... social gathering" was
+  // tried first but shares "felt" with the entry text, which triggers that bonus and would hide
+  // a real embedding-quality regression.)
+  await page.getByRole("textbox", { name: /search|ask|meaning/i }).first().fill("ignored by everybody during a gathering");
   await page.keyboard.press("Enter");
   const hits = page.locator('[data-hit]');
   check(results, "shaman: search returns at least one hit", await until(async () => (await hits.count()) >= 1));
