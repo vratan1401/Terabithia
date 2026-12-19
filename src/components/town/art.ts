@@ -380,6 +380,36 @@ export function drawPet(
 }
 
 // ---------------------------------------------------------------------------
+// A sea otter, floating on its back (16x16, symmetric, viewed from above).
+// o outline · f fur · e eye · n nose · s shirt (chest patch — also the letter spot)
+
+const OTTER_FLOAT = sym([
+  "........",
+  "...oo...",
+  "..offo..",
+  ".offffo.",
+  ".ofefffo",
+  ".offffoo",
+  "offfssoo",
+  "offsssoo",
+  "offsssfo",
+  ".offfffo",
+  ".offffo.",
+  "..offo..",
+]);
+
+/** `letter` is stamped on the chest patch; keep it to one character. */
+export function drawOtter(ctx: Paint & CanvasRenderingContext2D, x: number, y: number, flip: boolean, fur: string, shirt: string, letter: string) {
+  const colors: Record<string, string> = { o: C.ink, f: fur, e: C.ink, n: "#2a1c14", s: shirt };
+  drawGrid(ctx, OTTER_FLOAT, colors, x, y, flip);
+  ctx.fillStyle = "#fff";
+  ctx.font = "bold 5px monospace";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(letter, x + 8, y + 7.5);
+}
+
+// ---------------------------------------------------------------------------
 // Scenery tiles (16x16)
 
 export const TREE = sym([

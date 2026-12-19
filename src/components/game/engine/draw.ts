@@ -1,7 +1,7 @@
 // One frame on the canvas: backdrop, baked map layers, tap marker, door darkening, y-sorted sprites,
 // overhead layer, time-of-day lighting; then the HTML overlays and the A-prompt text.
 
-import { drawPerson, drawPet, drawShaman } from "@/components/town/art";
+import { drawOtter, drawPerson, drawPet, drawShaman } from "@/components/town/art";
 import { isNight } from "@/lib/theme";
 import { focusOn, snap, viewOrigin } from "./camera";
 import { istHour } from "./clock";
@@ -15,73 +15,22 @@ import { frameOf, petBehind, pos, progress } from "./walker";
 
 const HOUR_EVERY_MS = 30_000;
 
-/** One floating otter: body on its back, round head, white belly patch, shirt with a letter. */
-function drawOtter(ctx: CanvasRenderingContext2D, x: number, y: number, facing: 1 | -1, letter: string, shirt: string) {
-  const fur = "#7a5338";
-  const furDark = "#5e3f28";
-  // body (lying on its back)
-  ctx.fillStyle = fur;
-  ctx.beginPath();
-  ctx.ellipse(x, y, 7, 4, 0, 0, Math.PI * 2);
-  ctx.fill();
-  // belly patch + shirt
-  ctx.fillStyle = shirt;
-  ctx.fillRect(x - 4, y - 2.5, 8, 5);
-  ctx.fillStyle = "#fff";
-  ctx.font = "bold 6px monospace";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(letter, x, y + 0.5);
-  // head, on the leading side
-  const hx = x + facing * 8;
-  ctx.fillStyle = fur;
-  ctx.beginPath();
-  ctx.ellipse(hx, y - 2.5, 3.4, 3, 0, 0, Math.PI * 2);
-  ctx.fill();
-  // ears
-  ctx.fillStyle = furDark;
-  ctx.beginPath();
-  ctx.arc(hx - facing * 2, y - 4.5, 1, 0, Math.PI * 2);
-  ctx.arc(hx + facing * 1.5, y - 5, 1, 0, Math.PI * 2);
-  ctx.fill();
-  // nose
-  ctx.fillStyle = "#2a1c14";
-  ctx.beginPath();
-  ctx.arc(hx + facing * 2.8, y - 2.5, 0.8, 0, Math.PI * 2);
-  ctx.fill();
-  // tail, on the trailing side
-  ctx.fillStyle = fur;
-  ctx.beginPath();
-  ctx.ellipse(x - facing * 9, y, 2.4, 1.6, 0, 0, Math.PI * 2);
-  ctx.fill();
-  return hx;
-}
-
 /**
- * Two sea otters, holding paws, bobbing in place in open sea well clear of the dock
- * (tile x=28, y=33 — the dock planks run x=36..37). Fixed spot, no drifting, so they
- * never pass under or over the deck.
+ * Two sea otters, floating side by side, bobbing in place in open sea well clear of
+ * the dock (tile x=28, y=33 — the dock planks run x=36..37). Fixed spot, no drifting,
+ * so they never pass under or over the deck. Sprite: components/town/art.ts drawOtter.
  */
 function drawOtters(ctx: CanvasRenderingContext2D, scene: { id: string }, now: number) {
   if (scene.id !== "town") return;
   const x = 28 * T;
   const y = 33 * T + Math.sin(now / 300) * 1;
-  const gap = 15;
-  // ripple beneath them
   ctx.strokeStyle = "rgba(255,255,255,0.25)";
   ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.ellipse(x, y + 5, gap / 2 + 9, 3, 0, 0, Math.PI * 2);
+  ctx.ellipse(x, y + 6, 15, 3, 0, 0, Math.PI * 2);
   ctx.stroke();
-
-  const leftHeadX = drawOtter(ctx, x - gap / 2, y, 1, "E", "#e07a9b");
-  const rightHeadX = drawOtter(ctx, x + gap / 2, y, -1, "V", "#6fb7e0");
-  // joined paws between them
-  ctx.fillStyle = "#5e3f28";
-  ctx.beginPath();
-  ctx.arc((leftHeadX + rightHeadX) / 2 - 1, y + 2.5, 1.3, 0, Math.PI * 2);
-  ctx.arc((leftHeadX + rightHeadX) / 2 + 1, y + 2.5, 1.3, 0, Math.PI * 2);
-  ctx.fill();
+  drawOtter(ctx, x - 13, y - 8, false, "#8a6039", "#e07a9b", "E");
+  drawOtter(ctx, x + 1, y - 8, true, "#8a6039", "#6fb7e0", "V");
 }
 
 export function renderer(d: {
