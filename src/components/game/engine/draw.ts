@@ -57,17 +57,15 @@ function drawOtter(ctx: CanvasRenderingContext2D, x: number, y: number, facing: 
   return hx;
 }
 
-/** Two sea otters, holding paws, floating in the sea beside the dock. T-shirts: E and V. */
+/**
+ * Two sea otters, holding paws, bobbing in place in open sea well clear of the dock
+ * (tile x=28, y=33 — the dock planks run x=36..37). Fixed spot, no drifting, so they
+ * never pass under or over the deck.
+ */
 function drawOtters(ctx: CanvasRenderingContext2D, scene: { id: string }, now: number) {
   if (scene.id !== "town") return;
-  const cx = 28 * T;
-  const cy = 33 * T;
-  const t = now / 1600;
-  const ox = Math.cos(t) * 18;
-  const oy = Math.sin(t * 1.3) * 4;
-  const bob = Math.sin(now / 300) * 1;
-  const x = cx + ox;
-  const y = cy + oy + bob;
+  const x = 28 * T;
+  const y = 33 * T + Math.sin(now / 300) * 1;
   const gap = 15;
   // ripple beneath them
   ctx.strokeStyle = "rgba(255,255,255,0.25)";
