@@ -15,39 +15,75 @@ import { frameOf, petBehind, pos, progress } from "./walker";
 
 const HOUR_EVERY_MS = 30_000;
 
-/** Two sea otters, holding hands, floating around the town's sea/pond. T-shirts: E and V. */
+/** One floating otter: body on its back, round head, white belly patch, shirt with a letter. */
+function drawOtter(ctx: CanvasRenderingContext2D, x: number, y: number, facing: 1 | -1, letter: string, shirt: string) {
+  const fur = "#7a5338";
+  const furDark = "#5e3f28";
+  // body (lying on its back)
+  ctx.fillStyle = fur;
+  ctx.beginPath();
+  ctx.ellipse(x, y, 7, 4, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // belly patch + shirt
+  ctx.fillStyle = shirt;
+  ctx.fillRect(x - 4, y - 2.5, 8, 5);
+  ctx.fillStyle = "#fff";
+  ctx.font = "bold 6px monospace";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(letter, x, y + 0.5);
+  // head, on the leading side
+  const hx = x + facing * 8;
+  ctx.fillStyle = fur;
+  ctx.beginPath();
+  ctx.ellipse(hx, y - 2.5, 3.4, 3, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // ears
+  ctx.fillStyle = furDark;
+  ctx.beginPath();
+  ctx.arc(hx - facing * 2, y - 4.5, 1, 0, Math.PI * 2);
+  ctx.arc(hx + facing * 1.5, y - 5, 1, 0, Math.PI * 2);
+  ctx.fill();
+  // nose
+  ctx.fillStyle = "#2a1c14";
+  ctx.beginPath();
+  ctx.arc(hx + facing * 2.8, y - 2.5, 0.8, 0, Math.PI * 2);
+  ctx.fill();
+  // tail, on the trailing side
+  ctx.fillStyle = fur;
+  ctx.beginPath();
+  ctx.ellipse(x - facing * 9, y, 2.4, 1.6, 0, 0, Math.PI * 2);
+  ctx.fill();
+  return hx;
+}
+
+/** Two sea otters, holding paws, floating in the sea beside the dock. T-shirts: E and V. */
 function drawOtters(ctx: CanvasRenderingContext2D, scene: { id: string }, now: number) {
   if (scene.id !== "town") return;
-  const cx = 37 * T;
-  const cy = 32 * T;
-  const t = now / 1400;
-  const ox = Math.cos(t) * 24;
-  const oy = Math.sin(t * 1.3) * 6;
+  const cx = 28 * T;
+  const cy = 33 * T;
+  const t = now / 1600;
+  const ox = Math.cos(t) * 18;
+  const oy = Math.sin(t * 1.3) * 4;
   const bob = Math.sin(now / 300) * 1;
-  const pairs: [number, string][] = [
-    [-5, "E"],
-    [5, "V"],
-  ];
-  for (const [dx, letter] of pairs) {
-    const x = cx + ox + dx;
-    const y = cy + oy + bob;
-    ctx.fillStyle = "#8a5a3b";
-    ctx.beginPath();
-    ctx.ellipse(x, y, 5, 3.2, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#8a5a3b";
-    ctx.beginPath();
-    ctx.ellipse(x + (dx < 0 ? -4 : 4), y - 2, 2.6, 2.3, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = letter === "E" ? "#e07a9b" : "#6fb7e0";
-    ctx.fillRect(x - 2.5, y - 1.5, 5, 3);
-    ctx.fillStyle = "#fff";
-    ctx.font = "3px monospace";
-    ctx.textAlign = "center";
-    ctx.fillText(letter, x, y + 1);
-  }
-  ctx.fillStyle = "#8a5a3b";
-  ctx.fillRect(cx + ox - 1, cy + oy + bob - 1, 2, 2);
+  const x = cx + ox;
+  const y = cy + oy + bob;
+  const gap = 15;
+  // ripple beneath them
+  ctx.strokeStyle = "rgba(255,255,255,0.25)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.ellipse(x, y + 5, gap / 2 + 9, 3, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  const leftHeadX = drawOtter(ctx, x - gap / 2, y, 1, "E", "#e07a9b");
+  const rightHeadX = drawOtter(ctx, x + gap / 2, y, -1, "V", "#6fb7e0");
+  // joined paws between them
+  ctx.fillStyle = "#5e3f28";
+  ctx.beginPath();
+  ctx.arc((leftHeadX + rightHeadX) / 2 - 1, y + 2.5, 1.3, 0, Math.PI * 2);
+  ctx.arc((leftHeadX + rightHeadX) / 2 + 1, y + 2.5, 1.3, 0, Math.PI * 2);
+  ctx.fill();
 }
 
 export function renderer(d: {
