@@ -15,6 +15,41 @@ import { frameOf, petBehind, pos, progress } from "./walker";
 
 const HOUR_EVERY_MS = 30_000;
 
+/** Two sea otters, holding hands, floating around the town's sea/pond. T-shirts: E and V. */
+function drawOtters(ctx: CanvasRenderingContext2D, scene: { id: string }, now: number) {
+  if (scene.id !== "town") return;
+  const cx = 37 * T;
+  const cy = 32 * T;
+  const t = now / 1400;
+  const ox = Math.cos(t) * 24;
+  const oy = Math.sin(t * 1.3) * 6;
+  const bob = Math.sin(now / 300) * 1;
+  const pairs: [number, string][] = [
+    [-5, "E"],
+    [5, "V"],
+  ];
+  for (const [dx, letter] of pairs) {
+    const x = cx + ox + dx;
+    const y = cy + oy + bob;
+    ctx.fillStyle = "#8a5a3b";
+    ctx.beginPath();
+    ctx.ellipse(x, y, 5, 3.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#8a5a3b";
+    ctx.beginPath();
+    ctx.ellipse(x + (dx < 0 ? -4 : 4), y - 2, 2.6, 2.3, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = letter === "E" ? "#e07a9b" : "#6fb7e0";
+    ctx.fillRect(x - 2.5, y - 1.5, 5, 3);
+    ctx.fillStyle = "#fff";
+    ctx.font = "3px monospace";
+    ctx.textAlign = "center";
+    ctx.fillText(letter, x, y + 1);
+  }
+  ctx.fillStyle = "#8a5a3b";
+  ctx.fillRect(cx + ox - 1, cy + oy + bob - 1, 2, 2);
+}
+
 export function renderer(d: {
   ctx: CanvasRenderingContext2D;
   canvas: HTMLCanvasElement;
@@ -59,6 +94,7 @@ export function renderer(d: {
 
     const baked = eng.baked;
     if (baked) ctx.drawImage(baked.below, 0, 0);
+    drawOtters(ctx, scene, now);
 
     // Tap-to-move target: a soft pulsing outline.
     if (eng.route) {
